@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "ng-add",
+  "title": "@jscutlery/semver install generator",
+  "type": "object",
+  "properties": {
+    "syncVersions": {
+      "description": "Lock/sync versions between packages",
+      "type": "boolean",
+      "default": false
+    },
+    "projects": {
+      "description": "Which projects should be versioned independently",
+      "type": "array"
+    },
+    "baseBranch": {
+      "description": "Configure base branch",
+      "type": "string"
+    },
+    "commitMessageFormat": {
+      "description": "A string to be used to format the auto-generated release commit message.",
+      "type": "string"
+    },
+    "enforceConventionalCommits": {
+      "description": "Install & configure commitlint and husky.",
+      "type": "boolean",
+      "default": true,
+      "x-prompt": "Would you want to enforce conventional commits?"
+    },
+    "preset": {
+      "description": "Customize CHANGELOG generation and lint rules.",
+      "type": "string",
+      "enum": [
+        "conventionalcommits",
+        "angular",
+        "atom",
+        "codemirror",
+        "ember",
+        "eslint",
+        "express",
+        "jshint"
+      ],
+      "default": "conventionalcommits",
+      "x-prompt": {
+        "message": "Which preset would you want to use?",
+        "type": "list",
+        "items": [
+          {
+            "value": "conventionalcommits",
+            "label": "Conventional [ https://www.conventionalcommits.org/en/v1.0.0-beta.4                                                                    ]"
+          },
+          {
+            "value": "angular",
+            "label": "Angular      [ https://github.com/angular/angular/blob/master/CONTRIBUTING.md#-commit-message-format                                   ]"
+          },
+          {
+            "value": "atom",
+            "label": "Atom         [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-atom       ]"
+          },
+          {
+            "value": "codemirror",
+            "label": "Codemirror   [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-codemirror ]"
+          },
+          {
+            "value": "ember",
+            "label": "Ember        [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-ember      ]"
+          },
+          {
+            "value": "eslint",
+            "label": "ESLint       [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-eslint     ]"
+          },
+          {
+            "value": "express",
+            "label": "Express      [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-express    ]"
+          },
+          {
+            "value": "jshint",
+            "label": "JSHint       [ https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-changelog-jshint     ]"
+          }
+        ]
+      }
+    },
+    "skipInstall": {
+      "description": "Skip install dependencies",
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": []
+}

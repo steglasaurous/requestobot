@@ -1,10 +1,10 @@
-import { PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-steam';
-import { Inject, Injectable } from '@nestjs/common';
-import { BASE_URL, STEAM_APIKEY } from '../../../injection-tokens';
-import { UserService } from '../../data-store/services/user.service';
-import { AuthSource } from '../../data-store/entities/user-auth-source.entity';
-
+// Steam authentication is unused. The previous passport-steam strategy lived here.
+// import { PassportStrategy } from '@nestjs/passport';
+// import { Inject, Injectable } from '@nestjs/common';
+// import { BASE_URL, STEAM_APIKEY } from '../../../injection-tokens';
+// import { UserService } from '../../data-store/services/user.service';
+// import { AuthSource } from '../../data-store/entities/user-auth-source.entity';
+//
 // @Injectable()
 // export class SteamAuthStrategy extends PassportStrategy(Strategy) {
 //   constructor(

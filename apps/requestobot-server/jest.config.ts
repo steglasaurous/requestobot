@@ -1,5 +1,5 @@
 /* eslint-disable */
-export default {
+module.exports = {
   displayName: 'requestobot-server',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',
@@ -8,4 +8,5 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/apps/requestobot-server',
+  coverageReporters: ['html'],
 };

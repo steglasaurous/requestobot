@@ -4,10 +4,10 @@ import * as path from 'path';
 import axios, { AxiosProgressEvent, AxiosResponse } from 'axios';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import decompress from 'decompress';
 import { SongDto } from '@requestobot/util-dto';
 import { DownloadState, LocalSongState } from '@requestobot/util-client-common';
 import log from 'electron-log/main';
+import { extractZip } from '../extract-zip';
 
 export class SpinRhythmDownloadHandler implements DownloadHandler {
   constructor(private songsDir?: string) {
@@ -83,12 +83,23 @@ export class SpinRhythmDownloadHandler implements DownloadHandler {
           writer.on('finish', () => {
             // NOTE: The IDE says this is an error, but the compiler does not.  Ignore the IDE in this case.
             // @ts-ignore
-            decompress(zipFilename, this.songsDir).then(() => {
-              log.debug('Decompressing done');
-              songState.downloadState = DownloadState.Complete;
-              songStateCallback(songState);
-              resolve();
-            });
+            extractZip(zipFilename, this.songsDir)
+              .then(() => {
+                log.debug('Decompressing done');
+                songState.downloadState = DownloadState.Complete;
+                songStateCallback(songState);
+                resolve();
+              })
+              .catch((e) => {
+                log.warn(`Failed to extract ${zipFilename}`, {
+                  error: e,
+                  songId: song.id,
+                  title: song.title,
+                });
+                songState.downloadState = DownloadState.Failed;
+                songStateCallback(songState);
+                reject(e);
+              });
           });
         })
         .catch((e) => {

@@ -1,8 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
     selector: 'app-button-primary',
     imports: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './button-primary.component.html'
 })
 export class ButtonPrimaryComponent {

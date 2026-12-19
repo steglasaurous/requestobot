@@ -1,0 +1,47 @@
+{
+  "name": "@jscutlery/semver",
+  "version": "7.1.0",
+  "description": "Nx plugin for automate versioning and CHANGELOG generation.",
+  "license": "MIT",
+  "main": "src/index.js",
+  "executors": "./executors.json",
+  "generators": "./generators.json",
+  "nx-migrations": {
+    "migrations": "./migrations.json"
+  },
+  "repository": {
+    "url": "https://github.com/jscutlery/semver"
+  },
+  "peerDependencies": {
+    "@nx/devkit": "^20.0.0 || ^21.0.0 || ^22.0.0 || ^23.0.0 || ^24.0.0"
+  },
+  "dependencies": {
+    "chalk": "4.1.2",
+    "conventional-changelog": "^5.1.0",
+    "conventional-changelog-angular": "^7.0.0",
+    "conventional-changelog-atom": "^4.0.0",
+    "conventional-changelog-codemirror": "^4.0.0",
+    "conventional-changelog-conventionalcommits": "^7.0.2",
+    "conventional-changelog-ember": "^4.0.0",
+    "conventional-changelog-eslint": "^5.0.0",
+    "conventional-changelog-express": "^4.0.0",
+    "conventional-changelog-jquery": "^5.0.0",
+    "conventional-changelog-jshint": "^4.0.0",
+    "conventional-commits-parser": "^5.0.0",
+    "conventional-recommended-bump": "^9.0.0",
+    "detect-indent": "6.1.0",
+    "semver": "^7.0.0",
+    "git-raw-commits": "^4.0.0",
+    "git-semver-tags": "^7.0.1",
+    "inquirer": "8.2.7"
+  },
+  "devDependencies": {
+    "@types/conventional-changelog": "^3.1.4 ",
+    "@types/conventional-recommended-bump": "^9.0.2",
+    "@types/inquirer": "8.2.12",
+    "@types/semver": "7.5.8",
+    "@types/tmp": "0.2.6"
+  },
+  "types": "./src/index.d.ts",
+  "type": "commonjs"
+}

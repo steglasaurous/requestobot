@@ -4,6 +4,7 @@ import {
   Input,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { SongDto } from '@requestobot/util-dto';
 import { DownloadState, LocalSongState } from '../../models/local-song-state';
@@ -16,6 +17,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-local-song-status',
   imports: [MatIconModule, MatProgressSpinner],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './local-song-status.component.html',
 })
 export class LocalSongStatusComponent implements OnInit, OnDestroy {

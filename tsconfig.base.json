@@ -28,7 +28,12 @@
       ],
       "@requestobot/util-song-player": ["libs/util-song-player/src/index.ts"],
       "@steglasaurous/chat": ["libs/server/util-chat/src/index.ts"]
-    }
+    },
+    "strict": false,
+    "noUncheckedSideEffectImports": false,
+    "types": ["*"],
+    "esModuleInterop": false,
+    "ignoreDeprecations": "6.0"
   },
   "exclude": ["node_modules", "tmp"]
 }

@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -13,14 +13,14 @@ import { MatButton } from '@angular/material/button';
 @Component({
     selector: 'app-confirm-dialog',
     imports: [
-        CommonModule,
-        MatDialogTitle,
-        MatDialogContent,
-        MatDialogActions,
-        MatButton,
-        MatDialogClose,
-    ],
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatButton,
+    MatDialogClose
+],
     templateUrl: './confirm-dialog.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './confirm-dialog.component.css'
 })
 export class ConfirmDialogComponent {

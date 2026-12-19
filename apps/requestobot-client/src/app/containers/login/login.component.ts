@@ -1,4 +1,4 @@
-import { Component, Inject, isDevMode, OnDestroy, OnInit } from '@angular/core';
+import { Component, Inject, isDevMode, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { WindowWithElectron } from '../../models/window.global';
 import { QUEUEBOT_API_BASE_URL } from '../../app.config';
 import { ButtonPrimaryComponent } from '../../components/button-primary/button-primary.component';
@@ -18,7 +18,7 @@ import {
   LoginProcessState,
 } from '../../state/auth/auth.reducer';
 import { ToastrService } from 'ngx-toastr';
-import { NgIf } from '@angular/common';
+
 import log from 'electron-log/renderer';
 import { Subscription } from 'rxjs';
 
@@ -29,10 +29,10 @@ declare let window: WindowWithElectron;
   imports: [
     ButtonPrimaryComponent,
     InputTextComponent,
-    ReactiveFormsModule,
-    NgIf,
-  ],
+    ReactiveFormsModule
+],
   providers: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './login.component.html',
 })
 export class LoginComponent implements OnInit, OnDestroy {
