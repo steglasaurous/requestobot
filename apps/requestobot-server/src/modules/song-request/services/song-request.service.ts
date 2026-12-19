@@ -197,7 +197,8 @@ export class SongRequestService {
    */
   async swapOrder(
     sourceSongRequestId: number,
-    destinationSongRequestId: number
+    destinationSongRequestId: number,
+    channelId?: number
   ) {
     const sourceSongRequest = await this.songRequestRepository.findOneBy({
       id: sourceSongRequestId,
@@ -207,20 +208,21 @@ export class SongRequestService {
     const songRequestToSwap = await this.songRequestRepository.findOneBy({
       id: destinationSongRequestId,
     });
-    if (!songRequestToSwap) {
+    if (!sourceSongRequest || !songRequestToSwap) {
       // There's nothing in that current position, which is probably an error. Fail it out.
       return;
     }
 
     if (
-      sourceSongRequest.channel.channelName !==
-      songRequestToSwap.channel.channelName
+      sourceSongRequest.channel.id !== songRequestToSwap.channel.id ||
+      (channelId !== undefined && sourceSongRequest.channel.id !== channelId)
     ) {
       this.logger.warn(
         'swapOrder(): Will not swap order for 2 requests belonging to different channels',
         {
           sourceChannel: sourceSongRequest.channel.channelName,
           destinationChannel: songRequestToSwap.channel.channelName,
+          channelId: channelId,
         }
       );
       return;
@@ -276,7 +278,8 @@ export class SongRequestService {
     // await qb.execute();
 
     await this.songRequestRepository.query(
-      `UPDATE song_request SET "isActive" = false where "channelId" = '${songRequest.channel.id}' AND "isActive" = true`
+      `UPDATE song_request SET "isActive" = false where "channelId" = $1 AND "isActive" = true`,
+      [songRequest.channel.id]
     );
 
     songRequest.isActive = true;

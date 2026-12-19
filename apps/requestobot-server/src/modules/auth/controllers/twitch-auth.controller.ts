@@ -10,6 +10,10 @@ import {
   TWITCH_CLIENT_ID,
   TWITCH_CLIENT_SECRET,
 } from '../../../injection-tokens';
+import {
+  getJwtCookieOptions,
+  getRefreshCookieOptions,
+} from '../cookie-options';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { UserService } from '../../data-store/services/user.service';
@@ -94,7 +98,7 @@ export class TwitchAuthController {
       // Invalid state - run them through authentication again.
       this.logger.debug(
         'Twitch auth failed: State value was not found in stateMap',
-        { state: state, code: code, scope: scope }
+        { state: state, scope: scope }
       );
       response.redirect('/auth/twitch');
       return;
@@ -137,10 +141,12 @@ export class TwitchAuthController {
     const refreshToken = await this.authService.generateRefreshToken(user);
 
     this.authService.storeAuthCodeJwt(authCode, jwt);
-    response.cookie(this.jwtCookieName, jwt);
-    response.cookie(this.refreshTokenCookieName, refreshToken, {
-      path: '/auth/refresh',
-    });
+    response.cookie(this.jwtCookieName, jwt, getJwtCookieOptions(this.baseUrl));
+    response.cookie(
+      this.refreshTokenCookieName,
+      refreshToken,
+      getRefreshCookieOptions(this.baseUrl)
+    );
 
     this.logger.log('User logged in successfully', {
       username: user.displayName,

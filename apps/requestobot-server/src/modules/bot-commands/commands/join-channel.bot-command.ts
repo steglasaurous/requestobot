@@ -1,9 +1,12 @@
-import { ChatMessage, MessageFormatterService } from '@steglasaurous/chat';
+import { ChatMessage } from '@steglasaurous/chat';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Channel } from '../../data-store/entities/channel.entity';
 import { I18nService } from 'nestjs-i18n';
 import { BaseBotCommand } from './base.bot-command';
 import { ChannelManagerService } from '../../channel-manager/services/channel-manager.service';
+import { UserService } from '../../data-store/services/user.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class JoinChannelBotCommand extends BaseBotCommand {
@@ -12,13 +15,19 @@ export class JoinChannelBotCommand extends BaseBotCommand {
   constructor(
     @Inject('BOT_CHANNEL_NAME') private botChannelName: string,
     private readonly i18n: I18nService,
-    private channelManagerService: ChannelManagerService
+    private channelManagerService: ChannelManagerService,
+    private userService: UserService,
+    @InjectRepository(Channel) private channelRepository: Repository<Channel>
   ) {
     super();
     this.triggers = ['!join'];
   }
 
   async execute(channel: Channel, chatMessage: ChatMessage): Promise<string> {
+    const owner = await this.userService.getUserByAuthSourceUserId(
+      chatMessage.userId
+    );
+
     // Check if channel is in the db list, add it if necessary.
     let channelNameEntity = await this.channelManagerService.getChannel(
       chatMessage.username,
@@ -32,9 +41,19 @@ export class JoinChannelBotCommand extends BaseBotCommand {
     if (!channelNameEntity) {
       channelNameEntity = await this.channelManagerService.createChannel(
         chatMessage.username,
-        chatMessage.client.chatServiceName
+        chatMessage.client.chatServiceName,
+        'en',
+        true,
+        true,
+        true,
+        null,
+        owner?.id ?? null
       );
     } else {
+      if (owner && !channelNameEntity.ownerUserId) {
+        channelNameEntity.ownerUserId = owner.id;
+        await this.channelRepository.save(channelNameEntity);
+      }
       await this.channelManagerService.joinChannel(channelNameEntity);
     }
 

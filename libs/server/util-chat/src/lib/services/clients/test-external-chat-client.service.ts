@@ -63,6 +63,7 @@ export class TestExternalChatClient extends AbstractChatClient {
         date: new Date(),
         emotes: jsonData.emotes,
         id: jsonData.id,
+        userId: jsonData.userId ?? jsonData.username,
         message: jsonData.message,
         userIsBroadcaster: jsonData.userIsBroadcaster,
         userIsMod: jsonData.userIsMod,

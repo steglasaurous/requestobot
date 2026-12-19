@@ -29,7 +29,11 @@ export class JwtAuthGuard implements CanActivate {
     try {
       // 💡 We're assigning the payload to the request object here
       // so that we can access it in our route handlers
-      request['user'] = this.authService.verifyJwt(token);
+      const payload = this.authService.verifyJwt(token);
+      request['user'] = {
+        ...payload,
+        sub: Number(payload.sub),
+      };
     } catch {
       throw new UnauthorizedException();
     }

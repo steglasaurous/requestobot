@@ -18,6 +18,7 @@ export interface ReceivedChatMessage {
  */
 export interface BaseChatMessage {
   id: string;
+  userId?: string;
   username: string;
   channelName: string;
   message: string;

@@ -6,6 +6,7 @@ import {
   UserAuthSource,
 } from '../entities/user-auth-source.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Channel } from '../entities/channel.entity';
 
 @Injectable()
 export class UserService {
@@ -13,7 +14,9 @@ export class UserService {
     @InjectRepository(User)
     private userRepository: Repository<User>,
     @InjectRepository(UserAuthSource)
-    private userAuthSource: Repository<UserAuthSource>
+    private userAuthSource: Repository<UserAuthSource>,
+    @InjectRepository(Channel)
+    private channelRepository: Repository<Channel>
   ) {}
 
   async loginUser(
@@ -26,24 +29,27 @@ export class UserService {
       where: { authSource: authSource, authSourceUserId: authSourceUserId },
     });
     if (existingUserAuthSource) {
+      const user = existingUserAuthSource.user;
       if (existingUserAuthSource.authSourceProfileData != profileData) {
         existingUserAuthSource.authSourceProfileData = profileData;
         await this.userAuthSource.save(existingUserAuthSource);
       }
-      return existingUserAuthSource.user;
+
+      await this.updateUsernameIfAvailable(user, authSourceUsername);
+      await this.claimUnownedChannels(user);
+      return user;
     }
 
-    // If I have a new sign-in, but have no way of associating users, then create a new one.
-
-    let user = await this.userRepository.findOne({
-      where: { username: authSourceUsername },
-    });
-    if (!user) {
-      const newUser = new User();
-      newUser.username = authSourceUsername;
-      newUser.displayName = authSourceUsername;
-      user = await this.userRepository.save(newUser);
-    }
+    // Identify users by auth source ID only. Do not attach a new login to an
+    // existing account just because the usernames match.
+    const username = await this.resolveAvailableUsername(
+      authSourceUsername,
+      authSourceUserId
+    );
+    const newUser = new User();
+    newUser.username = username;
+    newUser.displayName = authSourceUsername;
+    const user = await this.userRepository.save(newUser);
 
     const newUserAuthSource = new UserAuthSource();
     newUserAuthSource.user = user;
@@ -52,10 +58,82 @@ export class UserService {
     newUserAuthSource.authSourceProfileData = profileData;
     await this.userAuthSource.save(newUserAuthSource);
 
+    await this.claimUnownedChannels(user);
     return user;
   }
 
   getUser(userId: number): Promise<User> {
     return this.userRepository.findOne({ where: { id: userId } });
+  }
+
+  async getUserByAuthSourceUserId(
+    authSourceUserId: string
+  ): Promise<User | null> {
+    if (!authSourceUserId) {
+      return null;
+    }
+
+    const userAuthSource = await this.userAuthSource.findOne({
+      where: { authSourceUserId: authSourceUserId },
+    });
+    return userAuthSource?.user ?? null;
+  }
+
+  private async updateUsernameIfAvailable(
+    user: User,
+    desiredUsername: string
+  ): Promise<void> {
+    if (!desiredUsername || user.username === desiredUsername) {
+      if (user.displayName !== desiredUsername && desiredUsername) {
+        user.displayName = desiredUsername;
+        await this.userRepository.save(user);
+      }
+      return;
+    }
+
+    const usernameOwner = await this.userRepository.findOne({
+      where: { username: desiredUsername },
+    });
+    if (usernameOwner && usernameOwner.id !== user.id) {
+      return;
+    }
+
+    const previousUsername = user.username;
+    user.username = desiredUsername;
+    user.displayName = desiredUsername;
+    await this.userRepository.save(user);
+
+    await this.channelRepository.update(
+      { ownerUserId: user.id, channelName: previousUsername },
+      { channelName: desiredUsername }
+    );
+  }
+
+  private async resolveAvailableUsername(
+    desiredUsername: string,
+    authSourceUserId: string
+  ): Promise<string> {
+    const existingUser = await this.userRepository.findOne({
+      where: { username: desiredUsername },
+    });
+    if (!existingUser) {
+      return desiredUsername;
+    }
+
+    return `${desiredUsername}_${authSourceUserId}`;
+  }
+
+  private async claimUnownedChannels(user: User): Promise<void> {
+    const channelNames = Array.from(
+      new Set([user.username, user.displayName].filter(Boolean))
+    );
+
+    await this.channelRepository
+      .createQueryBuilder()
+      .update(Channel)
+      .set({ ownerUserId: user.id })
+      .where('"channelName" IN (:...channelNames)', { channelNames })
+      .andWhere('"ownerUserId" IS NULL')
+      .execute();
   }
 }

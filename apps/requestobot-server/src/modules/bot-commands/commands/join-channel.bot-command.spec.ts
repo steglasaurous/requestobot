@@ -74,7 +74,13 @@ describe('Join channel bot command', () => {
     expect(response).toEqual('chat.JoinedChannel');
     expect(channelManager.createChannel).toHaveBeenCalledWith(
       chatMessage.username,
-      chatMessage.client.chatServiceName
+      chatMessage.client.chatServiceName,
+      'en',
+      true,
+      true,
+      true,
+      null,
+      null
     );
     expect(i18n.t).toHaveBeenCalledWith('chat.JoinedChannel', {
       lang: 'en',

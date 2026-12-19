@@ -73,6 +73,7 @@ export class TwitchChatClient extends AbstractChatClient {
         async (channel: string, user: string, text: string, msg: any) => {
           this.messages$.next({
             id: msg.id,
+            userId: msg.userInfo.userId,
             username: user,
             channelName: channel,
             message: text,

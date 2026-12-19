@@ -94,6 +94,15 @@ describe('AuthService', () => {
     expect(actualEmptyState).toBeUndefined();
   });
 
+  it('should reject an expired state value at redemption', () => {
+    jest.useFakeTimers();
+    service.storeState('x', new Map<string, string>([['testKey', 'testValue']]));
+    jest.advanceTimersByTime(501);
+
+    expect(service.getState('x')).toBeUndefined();
+    jest.useRealTimers();
+  });
+
   it('should generate an auth code value', () => {
     expect(service.generateAuthCode()).toHaveLength(32);
   });
@@ -103,6 +112,15 @@ describe('AuthService', () => {
     const actual = service.getJwtForAuthCode('authcode');
     expect(actual).toEqual('jwt');
     expect(service.getJwtForAuthCode('authcode')).toBeUndefined();
+  });
+
+  it('should reject an expired auth code at redemption', () => {
+    jest.useFakeTimers();
+    service.storeAuthCodeJwt('authcode', 'jwt');
+    jest.advanceTimersByTime(501);
+
+    expect(service.getJwtForAuthCode('authcode')).toBeUndefined();
+    jest.useRealTimers();
   });
 
   it('should return a JWT for a valid user object', () => {

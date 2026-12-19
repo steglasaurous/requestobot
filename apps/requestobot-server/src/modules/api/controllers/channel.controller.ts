@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Req,
+  UnauthorizedException,
   UnprocessableEntityException,
   UseGuards,
 } from '@nestjs/common';
@@ -36,6 +37,11 @@ import {
   MessageFormatterService,
 } from '@steglasaurous/chat';
 import { ChannelManagerService } from '../../channel-manager/services/channel-manager.service';
+import {
+  assertChannelOwner,
+  getAuthenticatedUserId,
+} from '../channel-ownership';
+import { UserJwt } from '../../auth/models/user-jwt';
 
 @Controller('api/channels')
 export class ChannelController {
@@ -129,11 +135,7 @@ export class ChannelController {
       throw new BadRequestException('Channel does not exist');
     }
 
-    if (channel.channelName != request['user'].username) {
-      throw new BadRequestException(
-        'Only broadcasters can modify their channels'
-      );
-    }
+    assertChannelOwner(channel, request['user']);
     return this.doUpdateChannelDetails(channel, channelDto);
   }
 
@@ -156,11 +158,7 @@ export class ChannelController {
       throw new BadRequestException('Channel does not exist');
     }
 
-    if (channel.channelName != request['user'].username) {
-      throw new BadRequestException(
-        'Only broadcasters can modify their channels'
-      );
-    }
+    assertChannelOwner(channel, request['user']);
     return this.doUpdateChannelDetails(channel, channelDto);
   }
 
@@ -190,9 +188,10 @@ export class ChannelController {
     @Body() channelDto: ChannelDto,
     @Req() request: Request
   ): Promise<ChannelDto> {
-    if (channelDto.channelName !== request['user'].username) {
+    const user = request['user'] as UserJwt;
+    if (!this.canCreateChannelForUser(channelDto.channelName, user)) {
       throw new BadRequestException(
-        `Only broadcasters can create their own channels. Cannot create channel ${channelDto.channelName} for user ${request['user'].username}`
+        `Only broadcasters can create their own channels. Cannot create channel ${channelDto.channelName} for user ${user.username}`
       );
     }
 
@@ -218,10 +217,22 @@ export class ChannelController {
       channelDto.inChannel ?? true,
       channelDto.queueOpen ?? true,
       channelDto.enabled ?? true,
-      game ?? null
+      game ?? null,
+      getAuthenticatedUserId(user)
     );
 
     return await this.dtoMappingService.channelToDto(channel);
+  }
+
+  private canCreateChannelForUser(
+    channelName: string,
+    user: UserJwt | undefined
+  ): boolean {
+    if (!user) {
+      throw new UnauthorizedException('Login required.');
+    }
+
+    return channelName === user.username || channelName === user.displayName;
   }
 
   private async doUpdateChannelDetails(

@@ -2,6 +2,7 @@ import {
   Column,
   Entity,
   Index,
+  JoinColumn,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
@@ -12,6 +13,7 @@ import { Game } from './game.entity';
 import { SongBan } from './song-ban.entity';
 import { ChatServiceName } from '@steglasaurous/chat';
 import { Setting } from './setting.entity';
+import { User } from './user.entity';
 
 @Entity()
 @Index(['channelName', 'chatServiceName'], { unique: true })
@@ -21,6 +23,13 @@ export class Channel {
 
   @Column()
   channelName: string;
+
+  @Column({ nullable: true })
+  ownerUserId?: number | null;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'ownerUserId' })
+  ownerUser?: User | null;
 
   @Column({
     default: ChatServiceName.TWITCH,

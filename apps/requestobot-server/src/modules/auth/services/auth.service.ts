@@ -64,9 +64,19 @@ export class AuthService {
   ): Map<string, string> | undefined {
     if (this.stateMap.has(stateValue)) {
       const stateKeyValues = this.stateMap.get(stateValue);
-      if (invalidateState) {
+      const timestamp = parseInt(stateKeyValues.get('timestamp') ?? '', 10);
+      const isExpired =
+        !Number.isFinite(timestamp) ||
+        Date.now() - timestamp > this.stateValueExpireTime;
+
+      if (invalidateState || isExpired) {
         this.stateMap.delete(stateValue);
       }
+
+      if (isExpired) {
+        return undefined;
+      }
+
       return stateKeyValues;
     }
 
@@ -90,10 +100,14 @@ export class AuthService {
    */
   getJwtForAuthCode(authCode: string): string | undefined {
     if (this.authCodes.has(authCode)) {
-      const jwt = this.authCodes.get(authCode).jwt;
+      const authCodeJwt = this.authCodes.get(authCode);
       this.authCodes.delete(authCode);
 
-      return jwt;
+      if (Date.now() - authCodeJwt.timestamp > this.authCodeExpireTime) {
+        return undefined;
+      }
+
+      return authCodeJwt.jwt;
     }
 
     return undefined;

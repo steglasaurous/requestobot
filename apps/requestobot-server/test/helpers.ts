@@ -85,6 +85,7 @@ export const getMockChatMessage = (): ChatMessage => {
     } as unknown as AbstractChatClient,
     message: '!req somesong',
     id: '1',
+    userId: '1',
     date: new Date(),
     color: '',
     emotes: new Map<string, string[]>(),
