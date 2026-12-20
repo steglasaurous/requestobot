@@ -1,4 +1,5 @@
 import { execSync } from 'child_process';
+import { getWorkspaceRoot } from './workspace-root';
 
 export const getJwt = (
   channelName: string,
@@ -10,7 +11,8 @@ export const getJwt = (
   }
 
   return execSync(
-    `node dist/apps/requestobot-server/main.js generate-jwt "${twitchUserId}" ${channelName}`
+    `node dist/apps/requestobot-server/main.js generate-jwt "${twitchUserId}" ${channelName}`,
+    { cwd: getWorkspaceRoot() }
   )
     .toString()
     .trim();

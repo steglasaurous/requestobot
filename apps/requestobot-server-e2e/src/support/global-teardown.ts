@@ -1,6 +1,7 @@
 /* eslint-disable */
 
 import { execSync } from 'child_process';
+import { getWorkspaceRoot } from './workspace-root';
 
 module.exports = async function () {
   // Put clean up logic here (e.g. stopping services, docker-compose, etc.).
@@ -11,5 +12,7 @@ module.exports = async function () {
   globalThis.testChatServer.stop();
 
   console.log('Stopping database server');
-  console.log(execSync('docker compose down'));
+  console.log(
+    execSync('docker compose down', { cwd: getWorkspaceRoot() }).toString()
+  );
 };

@@ -1,31 +1,40 @@
 import { exec, execSync } from 'child_process';
 import { TestChatServer } from './test-chat-server';
+import { getWorkspaceRoot } from './workspace-root';
+
+const workspaceRoot = getWorkspaceRoot();
+const execOptions = { cwd: workspaceRoot };
+const typeormCommand =
+  'npx ts-node --project ./apps/requestobot-server/tsconfig.app.json ./node_modules/typeorm/cli.js';
+const typeormDataSource =
+  '-d ./apps/requestobot-server/src/typeorm-cli.config.ts';
 
 module.exports = async function () {
   return new Promise<void>((resolve) => {
     console.log('Starting database');
-    console.log(execSync('docker compose up -d db').toString());
+    console.log(execSync('docker compose up -d db', execOptions).toString());
     console.log('Clearing database');
 
     console.log(
       execSync(
-        'npx ts-node --project ./apps/requestobot-server/tsconfig.app.json ./node_modules/typeorm/cli schema:drop -d ./apps/requestobot-server/src/typeorm-cli.config.ts',
-        {}
+        `${typeormCommand} schema:drop ${typeormDataSource}`,
+        execOptions
       ).toString()
     );
 
     console.log('Running migrations');
     console.log(
       execSync(
-        'npx ts-node --project ./apps/requestobot-server/tsconfig.app.json ./node_modules/typeorm/cli migration:run -d ./apps/requestobot-server/src/typeorm-cli.config.ts',
-        {}
+        `${typeormCommand} migration:run ${typeormDataSource}`,
+        execOptions
       ).toString()
     );
 
     console.log('Loading fixtures');
     console.log(
       execSync(
-        'node ./dist/apps/requestobot-server/main.js load-fixtures'
+        'node ./dist/apps/requestobot-server/main.js load-fixtures',
+        execOptions
       ).toString()
     );
 
@@ -47,7 +56,7 @@ module.exports = async function () {
 
     console.log(launchCommand);
 
-    globalThis.serverInstance = exec(launchCommand);
+    globalThis.serverInstance = exec(launchCommand, execOptions);
     // FIXME: Add a timeout to abort if we don't see this successfully start on time.
     globalThis.serverInstance.stdout.on('data', (data) => {
       console.log(data);
