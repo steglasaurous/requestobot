@@ -4,15 +4,49 @@ import { getWorkspaceRoot } from './workspace-root';
 
 const workspaceRoot = getWorkspaceRoot();
 const execOptions = { cwd: workspaceRoot };
+const composeCommand =
+  'docker compose -f docker-compose.yml -f docker-compose.e2e.yml';
 const typeormCommand =
   'npx ts-node --project ./apps/requestobot-server/tsconfig.app.json ./node_modules/typeorm/cli.js';
 const typeormDataSource =
   '-d ./apps/requestobot-server/src/typeorm-cli.config.ts';
 
+function sleep(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function waitForPostgres() {
+  const databaseUser = process.env.DATABASE_USER ?? 'requestobot';
+  const databasePort = process.env.DATABASE_PORT ?? '5432';
+
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    try {
+      execSync(
+        `${composeCommand} exec -T db pg_isready -U ${databaseUser}`,
+        execOptions
+      );
+      execSync(
+        `node -e "const net=require('net');const socket=net.connect({host:'127.0.0.1',port:${databasePort}},()=>{socket.end();process.exit(0)});socket.on('error',()=>process.exit(1));"`,
+        execOptions
+      );
+      return;
+    } catch {
+      sleep(1000);
+    }
+  }
+
+  throw new Error(
+    `Postgres did not become ready on 127.0.0.1:${databasePort}`
+  );
+}
+
 module.exports = async function () {
   return new Promise<void>((resolve) => {
     console.log('Starting database');
-    console.log(execSync('docker compose up -d db', execOptions).toString());
+    console.log(
+      execSync(`${composeCommand} up -d db`, execOptions).toString()
+    );
+    waitForPostgres();
     console.log('Clearing database');
 
     console.log(

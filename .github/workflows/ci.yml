@@ -82,7 +82,7 @@ jobs:
         run: |
           docker network inspect nginx_proxy-tier >/dev/null 2>&1 || docker network create nginx_proxy-tier
           mkdir -p dumps
-          docker compose build db
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml build db
 
       - name: Server e2e tests
         run: npx nx e2e requestobot-server-e2e --run-in-band --configuration=ci

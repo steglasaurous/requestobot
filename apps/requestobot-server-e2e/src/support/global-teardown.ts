@@ -13,6 +13,9 @@ module.exports = async function () {
 
   console.log('Stopping database server');
   console.log(
-    execSync('docker compose down', { cwd: getWorkspaceRoot() }).toString()
+    execSync(
+      'docker compose -f docker-compose.yml -f docker-compose.e2e.yml down',
+      { cwd: getWorkspaceRoot() }
+    ).toString()
   );
 };
