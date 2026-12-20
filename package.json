@@ -162,5 +162,18 @@
     "http-proxy-middleware": "^4.2.2",
     "serialize-javascript": "^7.1.5",
     "websocket-driver": "^0.8.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "@scarf/scarf@1.4.0": true,
+    "@swc/core@1.16.31": true,
+    "electron@28.3.3": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true,
+    "lmdb@3.5.9": true,
+    "msgpackr-extract@3.0.7": true,
+    "nx@24.1.1": true,
+    "typeorm-fixtures-cli@4.1.0": true
   }
 }
