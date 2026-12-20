@@ -149,6 +149,12 @@ You will need the following installed:
 > If you run into an error during npm install that includes `ModuleNotFoundError: No module named 'distutils'`, make sure to install
 > Python's `setuptools` package on your OS.  For Ubuntu, use: `sudo apt install python3-setuptools`.  On Windows use `pip install setuptools`
 
+## Continuous integration
+
+Pull requests and pushes to `main` run GitHub Actions that build the workspace, run unit tests, and run the requestobot-server e2e suite.
+
+Pushing a tag named `requestobot-desktop@x.y.z` builds Windows, Linux, and macOS packages for the desktop app and attaches them to the GitHub Release for that tag.
+
 ## Unit tests
 
 Unit tests are an ongoing saga, but the goal is to have most things covered with tests, if not all.  requestobot-server in particular is of particular

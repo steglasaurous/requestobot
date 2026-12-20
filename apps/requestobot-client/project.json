@@ -43,7 +43,13 @@
               "maximumError": "4kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "fileReplacements": [
+            {
+              "replace": "apps/requestobot-client/src/environments/environment.ts",
+              "with": "apps/requestobot-client/src/environments/environment.prod.ts"
+            }
+          ]
         },
         "development": {
           "optimization": false,

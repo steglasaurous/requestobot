@@ -1,0 +1,99 @@
+name: Release Desktop
+
+on:
+  push:
+    tags:
+      - 'requestobot-desktop@*'
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  HUSKY: 0
+  NX_DAEMON: false
+  CSC_IDENTITY_AUTO_DISCOVERY: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            artifact: windows
+          - os: ubuntu-latest
+            platform: linux
+            artifact: linux
+          - os: macos-latest
+            platform: mac
+            artifact: macos
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Stamp version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#requestobot-desktop@}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          npm pkg set version="${VERSION}"
+          npm pkg set version="${VERSION}" --prefix apps/requestobot-desktop
+
+      - name: Build desktop app
+        run: |
+          npx nx build requestobot-client --configuration=production
+          npx nx build requestobot-desktop --configuration=production
+
+      - name: Make installers
+        run: npx nx run requestobot-desktop:make --platform=${{ matrix.platform }}
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.artifact }}
+          path: |
+            dist/executables/*.exe
+            dist/executables/*.AppImage
+            dist/executables/*.dmg
+            dist/executables/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Attach packages to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" artifacts/* --clobber

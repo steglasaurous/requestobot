@@ -11,7 +11,10 @@ const workspace_1 = require("../../utils/workspace");
 const normalize_1 = require("../../utils/normalize");
 const os_1 = require("os");
 const strip_json_comments_1 = tslib_1.__importDefault(require("strip-json-comments"));
+const child_process_1 = require("child_process");
 const writeFileAsync = (path, data) => (0, util_1.promisify)(fs_1.writeFile)(path, data, { encoding: 'utf8' });
+const copyFileAsync = (0, util_1.promisify)(fs_1.copyFile);
+const execFileAsync = (0, util_1.promisify)(child_process_1.execFile);
 function executor(rawOptions, context) {
     return tslib_1.__awaiter(this, void 0, void 0, function* () {
         devkit_1.logger.warn((0, devkit_1.stripIndents) `
@@ -42,7 +45,18 @@ function executor(rawOptions, context) {
 }
 function beforeBuild(projectRoot, sourcePath, appName) {
     return tslib_1.__awaiter(this, void 0, void 0, function* () {
-        yield writeFileAsync((0, path_1.join)(projectRoot, sourcePath, appName, 'index.js'), `const Main = require('./${appName}/main.js');`);
+        const appsDir = (0, path_1.join)(projectRoot, sourcePath);
+        const desktopDir = (0, path_1.join)(appsDir, appName);
+        const indexContents = `const Main = require('./${appName}/main.js');`;
+        yield writeFileAsync((0, path_1.join)(desktopDir, 'index.js'), indexContents);
+        yield writeFileAsync((0, path_1.join)(appsDir, 'index.js'), indexContents);
+        yield copyFileAsync((0, path_1.join)(desktopDir, 'package.json'), (0, path_1.join)(appsDir, 'package.json'));
+        const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+        yield execFileAsync(npmCmd, ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
+            cwd: appsDir,
+            env: process.env,
+            shell: process.platform === 'win32',
+        });
     });
 }
 function _createPlatforms(rawPlatforms) {
@@ -78,52 +92,26 @@ function _createBaseConfig(options, context) {
     const outputPath = options.prepackageOnly
         ? options.outputPath.replace('executables', 'packages')
         : options.outputPath;
-    let files = options.files
-        ? Array.isArray(options.files)
-            ? options.files
-            : [options.files]
-        : Array();
+    const packagedFiles = [
+        'index.js',
+        'package.json',
+        `${options.name}/**/*`,
+        '!**/*.+(js|css).map',
+    ];
     if (options.frontendProject && options.frontendProject != '') {
-        files = files.concat([
-            {
-                from: (0, path_1.resolve)(options.sourcePath, options.frontendProject),
-                to: options.frontendProject,
-                filter: ['**/!(*.+(js|css).map)'],
-            },
-        ]);
+        packagedFiles.push(`${options.frontendProject}/**/*`);
     }
     if (options.extraProjects) {
         options.extraProjects.forEach((project) => {
-            files = files.concat([
-                {
-                    from: (0, path_1.resolve)(options.sourcePath, project.trim()),
-                    to: project,
-                    filter: ['**/!(*.+(js|css).map)'],
-                },
-            ]);
+            packagedFiles.push(`${project.trim()}/**/*`);
         });
     }
-    files.forEach((file) => {
-        if (file && typeof file === 'object' && file.from && file.from.length > 0) {
-            file.from = (0, path_1.resolve)(options.sourcePath, file.from);
-        }
-    });
     return {
-        directories: Object.assign(Object.assign({}, options.directories), { output: (0, path_1.join)(context.root, outputPath) }),
-        files: files.concat([
-            './package.json',
-            {
-                from: (0, path_1.resolve)(options.sourcePath, options.name),
-                to: options.name,
-                filter: ['main.js', '?(*.)preload.js', 'assets'],
-            },
-            {
-                from: (0, path_1.resolve)(options.sourcePath, options.name),
-                to: '',
-                filter: ['index.js', 'package.json'],
-            },
-            '!(**/*.+(js|css).map)',
-        ]),
+        directories: Object.assign(Object.assign({}, options.directories), {
+            app: (0, path_1.resolve)(options.sourcePath),
+            output: (0, path_1.join)(context.root, outputPath),
+        }),
+        files: packagedFiles,
     };
 }
 function _createConfigFromOptions(options, baseConfig) {
