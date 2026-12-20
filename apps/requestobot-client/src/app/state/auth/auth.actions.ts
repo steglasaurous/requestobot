@@ -4,7 +4,13 @@ export const AuthActions = createActionGroup({
   source: 'Auth',
   events: {
     Logout: emptyProps(),
-    'Submit Auth Code': props<{ authCode: string }>(),
+    'Start Device Login': emptyProps(),
+    'Device Login Started': props<{
+      loginId: string;
+      userCode: string;
+      verificationUri: string;
+      interval: number;
+    }>(),
     'Login Success': props<{ username: string }>(),
     'Login Fail': emptyProps(),
     'Check Auth': emptyProps(),

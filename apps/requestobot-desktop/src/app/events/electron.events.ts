@@ -20,8 +20,6 @@ const IPC_SONG_DOWNLOADER_PROCESS_SONG_PROGRESS =
 
 const IPC_OPEN_DIRECTORY_DIALOG = 'settings.openDirectoryDialog';
 
-const LOGIN_URL = `${environment.queuebotApiBaseUrl}/auth/twitch`;
-
 export default class ElectronEvents {
   static bootstrapElectronEvents(): Electron.IpcMain {
     return ipcMain;
@@ -52,12 +50,8 @@ ipcMain.handle(IPC_SETTINGS_DELETE_VALUE, (event, key) => {
   return App.settingsStoreService.deleteValue(key);
 });
 
-ipcMain.handle(IPC_OPEN_TWITCH_LOGIN, (event, args) => {
-  let loginUrl = LOGIN_URL;
-  if (App.isDevelopmentMode()) {
-    loginUrl += '?mode=authcode';
-  }
-  shell.openExternal(loginUrl).then(() => {
+ipcMain.handle(IPC_OPEN_TWITCH_LOGIN, (event, loginUrl: string) => {
+  return shell.openExternal(loginUrl).then(() => {
     log.debug('Opened external browser at login url');
   });
 });

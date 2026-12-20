@@ -2,16 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { UserService } from './user.service';
 import { User } from '../entities/user.entity';
-import { UserAuthSource, AuthSource } from '../entities/user-auth-source.entity';
 import { Channel } from '../entities/channel.entity';
 
 describe('UserService', () => {
   let service: UserService;
   const userRepository = {
-    findOne: jest.fn(),
-    save: jest.fn(),
-  };
-  const userAuthSourceRepository = {
     findOne: jest.fn(),
     save: jest.fn(),
   };
@@ -34,10 +29,6 @@ describe('UserService', () => {
       providers: [
         UserService,
         { provide: getRepositoryToken(User), useValue: userRepository },
-        {
-          provide: getRepositoryToken(UserAuthSource),
-          useValue: userAuthSourceRepository,
-        },
         { provide: getRepositoryToken(Channel), useValue: channelRepository },
       ],
     }).compile();
@@ -50,8 +41,7 @@ describe('UserService', () => {
   });
 
   it('does not attach a new Twitch login to an existing user with the same username', async () => {
-    userAuthSourceRepository.findOne.mockResolvedValue(null);
-    userRepository.findOne.mockResolvedValue({
+    userRepository.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({
       id: 1,
       username: 'same-name',
     });
@@ -59,40 +49,64 @@ describe('UserService', () => {
       ...user,
       id: 2,
     }));
-    userAuthSourceRepository.save.mockResolvedValue(undefined);
 
-    const user = await service.loginUser(
-      AuthSource.TWITCH,
-      'twitch-2',
-      'same-name',
-      {}
-    );
+    const user = await service.loginTwitchUser('twitch-2', 'same-name');
 
     expect(user.username).toBe('same-name_twitch-2');
-    expect(userAuthSourceRepository.save).toHaveBeenCalledWith(
+    expect(user.twitchUserId).toBe('twitch-2');
+    expect(userRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        authSourceUserId: 'twitch-2',
-      })
+        twitchUserId: 'twitch-2',
+        username: 'same-name_twitch-2',
+      }),
     );
   });
 
-  it('returns the existing user for a known auth source id', async () => {
-    const existingUser = { id: 4, username: 'owner', displayName: 'owner' };
-    userAuthSourceRepository.findOne.mockResolvedValue({
-      user: existingUser,
-      authSourceProfileData: {},
-    });
-    userRepository.findOne.mockResolvedValue(null);
+  it('returns the existing user for a known Twitch id', async () => {
+    const existingUser = {
+      id: 4,
+      username: 'owner',
+      displayName: 'owner',
+      twitchUserId: 'twitch-4',
+    };
+    userRepository.findOne.mockResolvedValue(existingUser);
     userRepository.save.mockResolvedValue(existingUser);
 
-    const user = await service.loginUser(
-      AuthSource.TWITCH,
-      'twitch-4',
-      'owner',
-      {}
-    );
+    const user = await service.loginTwitchUser('twitch-4', 'owner');
 
     expect(user).toBe(existingUser);
     expect(userRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('creates a new user for an unknown Twitch id', async () => {
+    userRepository.findOne.mockResolvedValue(null);
+    userRepository.save.mockImplementation(async (user) => ({
+      ...user,
+      id: 8,
+    }));
+
+    const user = await service.loginTwitchUser('twitch-8', 'new-streamer');
+
+    expect(user.username).toBe('new-streamer');
+    expect(user.twitchUserId).toBe('twitch-8');
+    expect(userRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        twitchUserId: 'twitch-8',
+        username: 'new-streamer',
+        displayName: 'new-streamer',
+      }),
+    );
+  });
+
+  it('looks up a user by Twitch id', async () => {
+    const existingUser = { id: 4, twitchUserId: 'twitch-4' };
+    userRepository.findOne.mockResolvedValue(existingUser);
+
+    await expect(service.getUserByTwitchUserId('twitch-4')).resolves.toBe(
+      existingUser,
+    );
+    expect(userRepository.findOne).toHaveBeenCalledWith({
+      where: { twitchUserId: 'twitch-4' },
+    });
   });
 });

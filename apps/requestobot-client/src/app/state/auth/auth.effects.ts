@@ -1,10 +1,21 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { QueuebotApiService } from '../../services/queuebot-api.service';
+import { RequestobotApiService } from '../../services/requestobot-api.service';
 import { Router } from '@angular/router';
 import { SettingsService } from '../../services/settings.service';
-import { delay, EMPTY, exhaustMap, from, map, of, switchMap } from 'rxjs';
+import {
+  delay,
+  EMPTY,
+  exhaustMap,
+  from,
+  map,
+  of,
+  switchMap,
+  takeUntil,
+  takeWhile,
+  timer,
+} from 'rxjs';
 import { SettingName } from '@requestobot/util-client-common';
 import { AuthActions } from './auth.actions';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,31 +30,70 @@ export class AuthEffects {
   // Note this doesn't accommodate for error states.  Need to figure out how exactly to do
   // that with effects/observables..
 
-  submitAuthCode$ = createEffect(() =>
+  startDeviceLogin$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(AuthActions.submitAuthCode),
-      exhaustMap(({ authCode }) =>
-        this.queuebotApiService.getAuthCodeResult(authCode).pipe(
+      ofType(AuthActions.startDeviceLogin),
+      exhaustMap(() =>
+        this.requestobotApiService.startTwitchDeviceLogin().pipe(
+          map((result) =>
+            AuthActions.deviceLoginStarted({
+              loginId: result.loginId,
+              userCode: result.userCode,
+              verificationUri: result.verificationUri,
+              interval: result.interval,
+            }),
+          ),
+          catchError((err: HttpErrorResponse) => {
+            log.warn(
+              'API Error while starting Twitch device login:',
+              err.message,
+            );
+            return of(AuthActions.loginFail());
+          }),
+        ),
+      ),
+    ),
+  );
+
+  pollDeviceLogin$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.deviceLoginStarted),
+      switchMap(({ loginId, interval }) =>
+        timer(interval * 1000, interval * 1000).pipe(
+          exhaustMap(() =>
+            this.requestobotApiService.pollTwitchDeviceLogin(loginId).pipe(
+              catchError((err: HttpErrorResponse) => {
+                log.warn(
+                  'API Error while polling Twitch device login:',
+                  err.message,
+                );
+                return of({ status: 'failed' as const });
+              }),
+            ),
+          ),
+          takeWhile((result) => result.status === 'pending', true),
           switchMap((result) => {
-            if (result.status === 'OK') {
+            if (result.status === 'pending') {
+              return EMPTY;
+            }
+
+            if (result.status === 'OK' && result.username) {
+              const username = result.username;
               return from(
-                this.settingsService.setValue('username', result.username)
-              ).pipe(
-                map(() =>
-                  AuthActions.loginSuccess({ username: result.username })
-                )
-              );
+                this.settingsService.setValue('username', username),
+              ).pipe(map(() => AuthActions.loginSuccess({ username })));
             }
 
             return of(AuthActions.loginFail());
           }),
-          catchError((err: HttpErrorResponse) => {
-            log.warn('API Error while logging in via auth code:', err.message);
-            return of(AuthActions.loginFail());
-          })
-        )
-      )
-    )
+          takeUntil(
+            this.actions$.pipe(
+              ofType(AuthActions.logout, AuthActions.startDeviceLogin),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   loginSuccess$ = createEffect(
@@ -54,9 +104,9 @@ export class AuthEffects {
           this.zone.run(() => {
             this.router.navigate(['']);
           });
-        })
+        }),
       ),
-    { dispatch: false }
+    { dispatch: false },
   );
 
   logout$ = createEffect(
@@ -69,7 +119,7 @@ export class AuthEffects {
           // NOTE: JWT and JWTRefresh won't delete the cookies if using the web client outside of electron.
           await this.settingsService.deleteValue(SettingName.JWT);
           await this.settingsService.deleteValue(SettingName.JWTRefresh);
-          this.queuebotApiService.logout().subscribe(async () => {
+          this.requestobotApiService.logout().subscribe(async () => {
             log.debug('API logged out');
             // This clears all the various stores, resetting back to initial state.
             this.store.dispatch(AuthActions.notAuthenticated());
@@ -81,9 +131,9 @@ export class AuthEffects {
           });
 
           return EMPTY;
-        })
+        }),
       ),
-    { dispatch: false }
+    { dispatch: false },
   );
 
   // FIXME: There's a case in a regular browser where logout does NOT destroy cookies,
@@ -93,7 +143,7 @@ export class AuthEffects {
     this.actions$.pipe(
       ofType(AuthActions.checkAuth),
       exhaustMap(() =>
-        this.queuebotApiService.checkAuth().pipe(
+        this.requestobotApiService.checkAuth().pipe(
           map((status) => {
             if (status.status == 'OK') {
               return AuthActions.authenticated();
@@ -115,25 +165,25 @@ export class AuthEffects {
 
             // Any other error is either a server-side problem or connection issue.
             return of(AuthActions.connectionFailure());
-          })
-        )
-      )
-    )
+          }),
+        ),
+      ),
+    ),
   );
 
   retryAuth$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.connectionFailure),
       delay(5000),
-      exhaustMap(() => of(AuthActions.checkAuth()))
-    )
+      exhaustMap(() => of(AuthActions.checkAuth())),
+    ),
   );
 
   refreshAuth$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.refreshAuth),
       exhaustMap(() =>
-        this.queuebotApiService.refreshJwt().pipe(
+        this.requestobotApiService.refreshJwt().pipe(
           map((status) => {
             log.debug('Refresh token processed successfully');
             if (status.status == 'OK') {
@@ -147,18 +197,18 @@ export class AuthEffects {
               status: err.status,
             });
             return of(AuthActions.logout());
-          })
-        )
-      )
-    )
+          }),
+        ),
+      ),
+    ),
   );
 
   constructor(
     private actions$: Actions,
     private store: Store,
-    private queuebotApiService: QueuebotApiService,
+    private requestobotApiService: RequestobotApiService,
     private router: Router,
     private settingsService: SettingsService,
-    private zone: NgZone
+    private zone: NgZone,
   ) {}
 }

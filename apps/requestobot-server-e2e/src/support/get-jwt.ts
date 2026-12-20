@@ -2,15 +2,15 @@ import { execSync } from 'child_process';
 
 export const getJwt = (
   channelName: string,
-  authSourceUserId?: string
+  twitchUserId?: string
 ): string => {
-  if (!authSourceUserId) {
+  if (!twitchUserId) {
     // make up a random one
-    authSourceUserId = channelName;
+    twitchUserId = channelName;
   }
 
   return execSync(
-    `node dist/apps/requestobot-server/main.js generate-jwt "${authSourceUserId}" ${channelName}`
+    `node dist/apps/requestobot-server/main.js generate-jwt "${twitchUserId}" ${channelName}`
   )
     .toString()
     .trim();

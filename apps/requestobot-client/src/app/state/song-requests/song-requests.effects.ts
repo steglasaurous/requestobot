@@ -3,7 +3,7 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { SongRequestsActions } from './song-requests.actions';
 import { EMPTY, exhaustMap, map, of, switchMap } from 'rxjs';
-import { QueuebotApiService } from '../../services/queuebot-api.service';
+import { RequestobotApiService } from '../../services/requestobot-api.service';
 import { concatLatestFrom } from '@ngrx/operators';
 import { selectChannel } from '../channel/channel.selectors';
 import { WebsocketService } from '../../services/websocket.service';
@@ -29,7 +29,7 @@ export class SongRequestsEffects {
         if (!channel) {
           return EMPTY;
         }
-        return this.queuebotApiService.getSongRequestQueue(channel.id).pipe(
+        return this.requestobotApiService.getSongRequestQueue(channel.id).pipe(
           switchMap((songRequests) => {
             return of(
               SongRequestsActions.updateQueue({ songRequests: songRequests })
@@ -111,7 +111,7 @@ export class SongRequestsEffects {
           if (!channel) {
             return EMPTY;
           }
-          return this.queuebotApiService
+          return this.requestobotApiService
             .swapOrder(
               channel.id,
               songRequestQueue[songRequestPreviousIndex].id,
@@ -156,7 +156,7 @@ export class SongRequestsEffects {
         if (!channel) {
           return EMPTY;
         }
-        return this.queuebotApiService
+        return this.requestobotApiService
           .deleteSongRequest(channel.id, songRequestId)
           .pipe(
             map((result) => {
@@ -186,7 +186,7 @@ export class SongRequestsEffects {
         if (!channel) {
           return EMPTY;
         }
-        return this.queuebotApiService
+        return this.requestobotApiService
           .setSongRequestActive(channel.id, songRequestId)
           .pipe(
             map(() => {
@@ -219,7 +219,7 @@ export class SongRequestsEffects {
           if (!channel) {
             return EMPTY;
           }
-          this.queuebotApiService.nextSong(channel.id).subscribe({
+          this.requestobotApiService.nextSong(channel.id).subscribe({
             next: () => {
               // Dispatch a next song complete
               this.store.dispatch(SongRequestsActions.nextSongSuccess());
@@ -256,7 +256,7 @@ export class SongRequestsEffects {
 
   constructor(
     private actions$: Actions,
-    private queuebotApiService: QueuebotApiService,
+    private requestobotApiService: RequestobotApiService,
     private store: Store,
     @Inject('WebsocketService') private websocketService: WebsocketService,
     private toastr: ToastrService

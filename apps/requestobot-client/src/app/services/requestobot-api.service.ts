@@ -12,14 +12,40 @@ import {
 @Injectable({
   providedIn: 'root',
 })
-export class QueuebotApiService {
+export class RequestobotApiService {
   constructor(
     @Inject(QUEUEBOT_API_BASE_URL) private apiBaseUrl: string,
     private httpClient: HttpClient
   ) {}
 
-  getAuthCodeResult(authCode: string): Observable<any> {
-    return this.httpClient.get<any>(`${this.apiBaseUrl}/auth-code/${authCode}`);
+  startTwitchDeviceLogin(): Observable<{
+    loginId: string;
+    userCode: string;
+    verificationUri: string;
+    expiresIn: number;
+    interval: number;
+  }> {
+    return this.httpClient.post<{
+      loginId: string;
+      userCode: string;
+      verificationUri: string;
+      expiresIn: number;
+      interval: number;
+    }>(`${this.apiBaseUrl}/auth/twitch/device`, {}, { withCredentials: true });
+  }
+
+  pollTwitchDeviceLogin(loginId: string): Observable<{
+    status: 'pending' | 'OK' | 'failed';
+    username?: string;
+    error?: string;
+  }> {
+    return this.httpClient.get<{
+      status: 'pending' | 'OK' | 'failed';
+      username?: string;
+      error?: string;
+    }>(`${this.apiBaseUrl}/auth/twitch/device/${loginId}`, {
+      withCredentials: true,
+    });
   }
   getSongRequestQueue(channelId: number): Observable<SongRequestDto[]> {
     return this.httpClient.get<SongRequestDto[]>(

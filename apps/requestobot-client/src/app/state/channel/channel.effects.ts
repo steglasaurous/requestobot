@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { concatLatestFrom } from '@ngrx/operators';
-import { QueuebotApiService } from '../../services/queuebot-api.service';
+import { RequestobotApiService } from '../../services/requestobot-api.service';
 import { ChannelActions } from './channel.actions';
 import { delay, EMPTY, exhaustMap, map, of, switchMap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -18,7 +18,7 @@ export class ChannelEffects {
     this.actions$.pipe(
       ofType(ChannelActions.loadChannel),
       exhaustMap(({ chatServiceName, channelName }) =>
-        this.queuebotApiService.getChannel(chatServiceName, channelName).pipe(
+        this.requestobotApiService.getChannel(chatServiceName, channelName).pipe(
           map((channelDto) => {
             log.debug('Channel loaded', { channelName: channelName });
             return ChannelActions.loadChannelSuccess({
@@ -71,7 +71,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService.openQueue(channelDto.id).pipe(
+        return this.requestobotApiService.openQueue(channelDto.id).pipe(
           map(() => {
             return ChannelActions.openQueueSuccess();
           }),
@@ -101,7 +101,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService.closeQueue(channelDto.id).pipe(
+        return this.requestobotApiService.closeQueue(channelDto.id).pipe(
           map(() => {
             return ChannelActions.closeQueueSuccess();
           }),
@@ -130,7 +130,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService
+        return this.requestobotApiService
           .setGame(channelDto.id, action.game.id)
           .pipe(
             map(() => {
@@ -170,7 +170,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService.clearQueue(channelDto.id).pipe(
+        return this.requestobotApiService.clearQueue(channelDto.id).pipe(
           map(() => {
             log.debug('Cleared queue successfully');
             return ChannelActions.clearQueueSuccess();
@@ -201,7 +201,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService
+        return this.requestobotApiService
           .setSetting(channelDto.id, action.settingName, action.value)
           .pipe(
             map(() => {
@@ -236,7 +236,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService
+        return this.requestobotApiService
           .joinChannel('twitch', channelDto.channelName)
           .pipe(
             map(() => {
@@ -279,7 +279,7 @@ export class ChannelEffects {
     this.actions$.pipe(
       ofType(ChannelActions.createChannel),
       exhaustMap(({ chatServiceName, channelName }) =>
-        this.queuebotApiService
+        this.requestobotApiService
           .createChannel(chatServiceName, channelName)
           .pipe(
             map(() => ChannelActions.createChannelSuccess()),
@@ -324,7 +324,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService.enableBot(channelDto.id).pipe(
+        return this.requestobotApiService.enableBot(channelDto.id).pipe(
           map(() => {
             log.debug('Enable bot succeeded');
             return ChannelActions.enableBotSuccess();
@@ -354,7 +354,7 @@ export class ChannelEffects {
         if (!channelDto) {
           return EMPTY;
         }
-        return this.queuebotApiService.disableBot(channelDto.id).pipe(
+        return this.requestobotApiService.disableBot(channelDto.id).pipe(
           map(() => {
             log.debug('Disable bot succeeded');
             return ChannelActions.disableBotSuccess();
@@ -378,7 +378,7 @@ export class ChannelEffects {
 
   constructor(
     private actions$: Actions,
-    private queuebotApiService: QueuebotApiService,
+    private requestobotApiService: RequestobotApiService,
     private router: Router,
     private store: Store,
     private toastr: ToastrService

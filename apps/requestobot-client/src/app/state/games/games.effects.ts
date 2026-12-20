@@ -1,7 +1,7 @@
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Injectable } from '@angular/core';
 import { GamesActions } from './games.actions';
-import { QueuebotApiService } from '../../services/queuebot-api.service';
+import { RequestobotApiService } from '../../services/requestobot-api.service';
 import { delay, exhaustMap, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import log from 'electron-log/renderer';
@@ -13,7 +13,7 @@ export class GamesEffects {
     this.actions$.pipe(
       ofType(GamesActions.getGames),
       exhaustMap(() =>
-        this.queuebotApiService.getGames().pipe(
+        this.requestobotApiService.getGames().pipe(
           map((gameDtos) => GamesActions.getGamesSuccess({ games: gameDtos })),
           catchError((err) => of(GamesActions.getGamesFail(err)))
         )
@@ -37,7 +37,7 @@ export class GamesEffects {
 
   constructor(
     private actions$: Actions,
-    private queuebotApiService: QueuebotApiService,
+    private requestobotApiService: RequestobotApiService,
     private toastr: ToastrService
   ) {}
 }

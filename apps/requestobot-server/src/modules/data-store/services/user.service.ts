@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { User } from '../entities/user.entity';
-import {
-  AuthSource,
-  UserAuthSource,
-} from '../entities/user-auth-source.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Channel } from '../entities/channel.entity';
 
@@ -13,50 +9,34 @@ export class UserService {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
-    @InjectRepository(UserAuthSource)
-    private userAuthSource: Repository<UserAuthSource>,
     @InjectRepository(Channel)
     private channelRepository: Repository<Channel>
   ) {}
 
-  async loginUser(
-    authSource: AuthSource,
-    authSourceUserId: string,
-    authSourceUsername: string,
-    profileData: any
+  async loginTwitchUser(
+    twitchUserId: string,
+    twitchLogin: string
   ): Promise<User> {
-    const existingUserAuthSource = await this.userAuthSource.findOne({
-      where: { authSource: authSource, authSourceUserId: authSourceUserId },
+    const existingUser = await this.userRepository.findOne({
+      where: { twitchUserId },
     });
-    if (existingUserAuthSource) {
-      const user = existingUserAuthSource.user;
-      if (existingUserAuthSource.authSourceProfileData != profileData) {
-        existingUserAuthSource.authSourceProfileData = profileData;
-        await this.userAuthSource.save(existingUserAuthSource);
-      }
-
-      await this.updateUsernameIfAvailable(user, authSourceUsername);
-      await this.claimUnownedChannels(user);
-      return user;
+    if (existingUser) {
+      await this.updateUsernameIfAvailable(existingUser, twitchLogin);
+      await this.claimUnownedChannels(existingUser);
+      return existingUser;
     }
 
-    // Identify users by auth source ID only. Do not attach a new login to an
+    // Identify users by Twitch ID only. Do not attach a new login to an
     // existing account just because the usernames match.
     const username = await this.resolveAvailableUsername(
-      authSourceUsername,
-      authSourceUserId
+      twitchLogin,
+      twitchUserId
     );
     const newUser = new User();
     newUser.username = username;
-    newUser.displayName = authSourceUsername;
+    newUser.displayName = twitchLogin;
+    newUser.twitchUserId = twitchUserId;
     const user = await this.userRepository.save(newUser);
-
-    const newUserAuthSource = new UserAuthSource();
-    newUserAuthSource.user = user;
-    newUserAuthSource.authSource = authSource;
-    newUserAuthSource.authSourceUserId = authSourceUserId;
-    newUserAuthSource.authSourceProfileData = profileData;
-    await this.userAuthSource.save(newUserAuthSource);
 
     await this.claimUnownedChannels(user);
     return user;
@@ -66,17 +46,14 @@ export class UserService {
     return this.userRepository.findOne({ where: { id: userId } });
   }
 
-  async getUserByAuthSourceUserId(
-    authSourceUserId: string
-  ): Promise<User | null> {
-    if (!authSourceUserId) {
+  async getUserByTwitchUserId(twitchUserId: string): Promise<User | null> {
+    if (!twitchUserId) {
       return null;
     }
 
-    const userAuthSource = await this.userAuthSource.findOne({
-      where: { authSourceUserId: authSourceUserId },
+    return this.userRepository.findOne({
+      where: { twitchUserId },
     });
-    return userAuthSource?.user ?? null;
   }
 
   private async updateUsernameIfAvailable(
@@ -111,7 +88,7 @@ export class UserService {
 
   private async resolveAvailableUsername(
     desiredUsername: string,
-    authSourceUserId: string
+    twitchUserId: string
   ): Promise<string> {
     const existingUser = await this.userRepository.findOne({
       where: { username: desiredUsername },
@@ -120,7 +97,7 @@ export class UserService {
       return desiredUsername;
     }
 
-    return `${desiredUsername}_${authSourceUserId}`;
+    return `${desiredUsername}_${twitchUserId}`;
   }
 
   private async claimUnownedChannels(user: User): Promise<void> {

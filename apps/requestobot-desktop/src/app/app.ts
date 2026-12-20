@@ -11,7 +11,6 @@ import { getDownloaderService } from './services/downloader/get-song-downloader'
 import { SongDownloader } from './services/downloader/song-downloader';
 import log from 'electron-log/main';
 
-const IPC_PROTOCOL_HANDLER = 'login.protocolHandler';
 const FILTERED_URLS = [`${environment.queuebotApiBaseUrl}/*`];
 
 export default class App {
@@ -84,7 +83,7 @@ export default class App {
       }
     );
 
-    // This captures the JWT cookie when /authCode is called in the app.
+    // This captures the JWT cookie when device login or refresh succeeds.
     // This allows authenticated requests to work correctly, but still
     // retain the ability for the frontend app to continue working normally
     // in a regular browser.
@@ -95,10 +94,10 @@ export default class App {
         urls: FILTERED_URLS,
       },
       (details) => {
-        // We only care about the auth-code endpoint, which sets the cookie.
+        // We only care about endpoints that set the session cookies.
         // Otherwise no work needs to be done.
         if (
-          !details.url.includes('/auth-code') &&
+          !details.url.includes('/auth/twitch/device/') &&
           !details.url.includes('/auth/refresh')
         ) {
           return;
@@ -130,17 +129,6 @@ export default class App {
     );
 
     if (rendererAppName) {
-      if (process.defaultApp) {
-        if (process.argv.length >= 2) {
-          App.application.setAsDefaultProtocolClient(
-            'requestobot',
-            process.execPath,
-            [path.resolve(process.argv[1])]
-          );
-        }
-      } else {
-        App.application.setAsDefaultProtocolClient('requestobot');
-      }
       App.initMainWindow();
       App.loadMainWindow();
     }
@@ -250,26 +238,14 @@ export default class App {
     if (!gotTheLock) {
       app.quit();
     } else {
-      app.on('second-instance', (event, commandLine, workingDirectory) => {
+      app.on('second-instance', () => {
         if (App.mainWindow) {
           if (App.mainWindow.isMinimized()) {
             App.mainWindow.restore();
           }
           App.mainWindow.focus();
-          App.mainWindow.webContents.send(
-            IPC_PROTOCOL_HANDLER,
-            commandLine.pop()
-          );
         }
       });
     }
-
-    // MacOS
-    app.on('open-url', (event, url) => {
-      if (App.mainWindow) {
-        App.mainWindow.focus();
-        App.mainWindow.webContents.send(IPC_PROTOCOL_HANDLER, url);
-      }
-    });
   }
 }

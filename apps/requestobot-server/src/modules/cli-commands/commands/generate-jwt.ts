@@ -1,7 +1,6 @@
 import { Command, CommandRunner } from 'nest-commander';
 import { AuthService } from '../../auth/services/auth.service';
 import { UserService } from '../../data-store/services/user.service';
-import { AuthSource } from '../../data-store/entities/user-auth-source.entity';
 import { User } from '../../data-store/entities/user.entity';
 
 @Command({
@@ -21,14 +20,12 @@ export class GenerateJwt extends CommandRunner {
   ): Promise<void> {
     let user: User;
     try {
-      user = await this.userService.loginUser(
-        AuthSource.CLI,
+      user = await this.userService.loginTwitchUser(
         passedParams[0],
-        passedParams[1],
-        {}
+        passedParams[1]
       );
     } catch (err) {
-      console.error(`UserService.loginUser failed`, err);
+      console.error(`UserService.loginTwitchUser failed`, err);
     }
 
     if (!user) {

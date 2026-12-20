@@ -24,7 +24,7 @@ export class JoinChannelBotCommand extends BaseBotCommand {
   }
 
   async execute(channel: Channel, chatMessage: ChatMessage): Promise<string> {
-    const owner = await this.userService.getUserByAuthSourceUserId(
+    const owner = await this.userService.getUserByTwitchUserId(
       chatMessage.userId
     );
 

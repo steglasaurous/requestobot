@@ -47,8 +47,21 @@ async function bootstrap() {
       standardHeaders: true,
       legacyHeaders: false,
     });
-    app.use('/auth', authRateLimiter);
-    app.use('/auth-code', authRateLimiter);
+    const devicePollRateLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 400,
+      standardHeaders: true,
+      legacyHeaders: false,
+    });
+    app.use('/auth/validate', authRateLimiter);
+    app.use('/auth/refresh', authRateLimiter);
+    app.use('/auth/logout', authRateLimiter);
+    app.use('/auth/twitch/device', (req, res, next) => {
+      if (req.method === 'POST') {
+        return authRateLimiter(req, res, next);
+      }
+      return devicePollRateLimiter(req, res, next);
+    });
 
     app.use('/metrics', (req: Request, res: Response, next: NextFunction) => {
       const metricsToken = config.get<string>('METRICS_TOKEN');

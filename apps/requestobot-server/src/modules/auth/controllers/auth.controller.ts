@@ -57,7 +57,7 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({
     description:
-      'If the refresh token is not present, invalid or expired.  Client should redirect to /auth/twitch to login again.',
+      'If the refresh token is not present, invalid or expired. Client should start Twitch device login again.',
   })
   @Get('refresh')
   async refreshJwt(@Req() request: Request, @Res() response: Response) {
