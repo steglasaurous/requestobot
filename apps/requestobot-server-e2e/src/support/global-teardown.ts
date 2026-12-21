@@ -4,12 +4,15 @@ import { execSync } from 'child_process';
 import { getWorkspaceRoot } from './workspace-root';
 
 module.exports = async function () {
-  // Put clean up logic here (e.g. stopping services, docker-compose, etc.).
   console.log('Stopping requestobot server');
-  globalThis.serverInstance.kill();
+  if (globalThis.serverInstance) {
+    globalThis.serverInstance.kill('SIGTERM');
+  }
 
   console.log('Stopping test chat server');
-  globalThis.testChatServer.stop();
+  if (globalThis.testChatServer) {
+    await globalThis.testChatServer.stop();
+  }
 
   console.log('Stopping database server');
   console.log(

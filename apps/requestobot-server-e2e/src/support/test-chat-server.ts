@@ -61,7 +61,26 @@ export class TestChatServer {
     });
   }
 
-  stop() {}
+  stop(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!this.wss) {
+        resolve();
+        return;
+      }
+
+      for (const client of this.wss.clients) {
+        client.terminate();
+      }
+
+      this.wss.close((err) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
   sendMessage(data: BaseChatMessage) {
     this.wss.clients.forEach((client) => {
       client.send(JSON.stringify({ event: 'message', data: data }));

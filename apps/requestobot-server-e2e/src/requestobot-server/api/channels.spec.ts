@@ -26,107 +26,82 @@ describe('Channels controller (e2e)', () => {
 
   it('should create a channel for a broadcaster', async () => {
     const channelName = 'newChannel';
-    // Use the generate-jwt command
     const jwt = getJwt(channelName);
 
-    let response: AxiosResponse<any>;
-
-    try {
-      response = await axiosInstance.post(
-        `/api/channels`,
-        {
-          channelName: channelName,
-          chatServiceName: 'test-external',
-          inChannel: true,
-          enabled: true,
-          queueOpen: true, // and gameDto
+    const response: AxiosResponse = await axiosInstance.post(
+      `/api/channels`,
+      {
+        channelName: channelName,
+        chatServiceName: 'test-external',
+        inChannel: true,
+        enabled: true,
+        queueOpen: true,
+      },
+      {
+        headers: {
+          Cookie: `jwt=${jwt}`,
         },
-        {
-          withCredentials: true,
-          responseType: 'json',
-          headers: {
-            Cookie: `jwt=${jwt}`,
-          },
-        }
-      );
-    } catch (e) {
-      throw new Error(e.message.toString());
-    }
+      }
+    );
 
     expect(response.status).toBe(201);
     expect(response.data.id).toBeGreaterThan(0);
-
-    // FIXME: Test that the bot joined the channel
+    expect(response.data.channelName).toBe(channelName);
   }, 20000);
 
   it('should not create a channel if the user does not own the channel', async () => {
-    const channelName = 'notMyChannel';
-    // Use the generate-jwt command
     const jwt = getJwt('someguy');
 
-    let response: AxiosResponse<any>;
-
-    try {
-      response = await axiosInstance.post(
+    await expect(
+      axiosInstance.post(
         `/api/channels`,
         {
-          channelName: channelName,
+          channelName: 'notMyChannel',
           chatServiceName: 'test-external',
           inChannel: true,
           enabled: true,
-          queueOpen: true, // and gameDto
+          queueOpen: true,
         },
         {
-          withCredentials: true,
-          responseType: 'json',
           headers: {
             Cookie: `jwt=${jwt}`,
           },
         }
-      );
-    } catch (e) {
-      expect(e.status).toBe(400);
-    }
+      )
+    ).rejects.toMatchObject({ response: { status: 400 } });
   });
+
   it('should not create a channel and return a 422 if the channel already exists', async () => {
-    const channelName = 'channelactive';
     const jwt = getJwt('channelactive');
 
-    let response: AxiosResponse<any>;
-
-    try {
-      response = await axiosInstance.post(
+    await expect(
+      axiosInstance.post(
         `/api/channels`,
         {
-          channelName: channelName,
+          channelName: 'channelactive',
           chatServiceName: 'test-external',
           inChannel: true,
           enabled: true,
-          queueOpen: true, // and gameDto
+          queueOpen: true,
         },
         {
-          withCredentials: true,
-          responseType: 'json',
           headers: {
             Cookie: `jwt=${jwt}`,
           },
         }
-      );
-    } catch (e) {
-      expect(e.status).toBe(422);
-    }
+      )
+    ).rejects.toMatchObject({ response: { status: 422 } });
   });
 
-  it('should return a 422 if an invalid game is provided', async () => {});
-  it('should create a channel but not join if inChannel is false', async () => {});
-
-  it("should return a channel's details", async () => {});
-  it('should return a 404 if a channel does not exist', async () => {});
-  it('should trigger a channelJoin when setting inChannel to true', async () => {});
-  it('should trigger a leaveChannel when setting inChannel to false', async () => {});
-  it('should disable the bot when setting enabled to false', async () => {});
-  it('should open the queue when queueOpen is set to true', async () => {});
-  it('should close the queue when queueOpen is set to false', async () => {});
-  it('should change the game when game is defined', async () => {});
-  it('should return a 404 if the channel does not exist', async () => {});
+  it.todo('should return a 422 if an invalid game is provided');
+  it.todo('should create a channel but not join if inChannel is false');
+  it.todo("should return a channel's details");
+  it.todo('should return a 404 if a channel does not exist');
+  it.todo('should trigger a channelJoin when setting inChannel to true');
+  it.todo('should trigger a leaveChannel when setting inChannel to false');
+  it.todo('should disable the bot when setting enabled to false');
+  it.todo('should open the queue when queueOpen is set to true');
+  it.todo('should close the queue when queueOpen is set to false');
+  it.todo('should change the game when game is defined');
+  it.todo('should return a 404 if the channel does not exist');
 });

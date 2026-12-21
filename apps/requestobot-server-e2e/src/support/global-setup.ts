@@ -1,4 +1,4 @@
-import { exec, execSync } from 'child_process';
+import { execSync, spawn } from 'child_process';
 import { TestChatServer } from './test-chat-server';
 import { getWorkspaceRoot } from './workspace-root';
 
@@ -79,25 +79,25 @@ module.exports = async function () {
 
     console.log('Starting requestobot server');
 
-    // Apparently this only works on linux..  Windows doesn't like this.
-    let launchCommand =
-      'NODE_ENV=test node dist/apps/requestobot-server/main.js --serve';
-
-    if (process.platform == 'win32') {
-      launchCommand =
-        'set NODE_ENV=test && node dist/apps/requestobot-server/main.js --serve';
-    }
-
-    console.log(launchCommand);
-
-    globalThis.serverInstance = exec(launchCommand, execOptions);
+    globalThis.serverInstance = spawn(
+      'node',
+      ['dist/apps/requestobot-server/main.js', '--serve'],
+      {
+        cwd: workspaceRoot,
+        env: { ...process.env, NODE_ENV: 'test' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
     // FIXME: Add a timeout to abort if we don't see this successfully start on time.
     globalThis.serverInstance.stdout.on('data', (data) => {
-      console.log(data);
-      if (data.includes('Nest application successfully started')) {
+      console.log(data.toString());
+      if (data.toString().includes('Nest application successfully started')) {
         console.log('**** nest app started! ****');
         resolve();
       }
+    });
+    globalThis.serverInstance.stderr.on('data', (data) => {
+      console.error(data.toString());
     });
   });
 };
