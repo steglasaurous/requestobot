@@ -1,5 +1,5 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+
 import { selectSongPlayer } from '../../+state/song-player/song-player.selector';
 import { Store } from '@ngrx/store';
 import {
@@ -11,9 +11,10 @@ import { log } from 'electron-log';
 
 @Component({
   selector: 'app-song-player',
-  imports: [CommonModule],
+  imports: [],
   standalone: true,
   templateUrl: './song-player.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './song-player.component.css',
 })
 export class SongPlayerComponent implements OnInit {

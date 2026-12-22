@@ -55,6 +55,7 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
+  // DEPRECATED: covers legacy OAuth state and auth-code helpers. Remove with the authorization-code login.
   it('should generate a state value', () => {
     expect(service.generateStateValue()).toHaveLength(40);
   });
@@ -62,7 +63,7 @@ describe('AuthService', () => {
   it('should store a key-value map for a given state value with a timestamp', () => {
     service.storeState(
       'x',
-      new Map<string, string>([['testKey', 'testValue']])
+      new Map<string, string>([['testKey', 'testValue']]),
     );
 
     const actualState = service.getState('x', false);
@@ -77,7 +78,7 @@ describe('AuthService', () => {
 
     service.storeState(
       'x',
-      new Map<string, string>([['testKey', 'testValue']])
+      new Map<string, string>([['testKey', 'testValue']]),
     );
 
     const actualState = service.getState('x', true);
@@ -94,6 +95,18 @@ describe('AuthService', () => {
     expect(actualEmptyState).toBeUndefined();
   });
 
+  it('should reject an expired state value at redemption', () => {
+    jest.useFakeTimers();
+    service.storeState(
+      'x',
+      new Map<string, string>([['testKey', 'testValue']]),
+    );
+    jest.advanceTimersByTime(501);
+
+    expect(service.getState('x')).toBeUndefined();
+    jest.useRealTimers();
+  });
+
   it('should generate an auth code value', () => {
     expect(service.generateAuthCode()).toHaveLength(32);
   });
@@ -103,6 +116,39 @@ describe('AuthService', () => {
     const actual = service.getJwtForAuthCode('authcode');
     expect(actual).toEqual('jwt');
     expect(service.getJwtForAuthCode('authcode')).toBeUndefined();
+  });
+
+  it('should reject an expired auth code at redemption', () => {
+    jest.useFakeTimers();
+    service.storeAuthCodeJwt('authcode', 'jwt');
+    jest.advanceTimersByTime(501);
+
+    expect(service.getJwtForAuthCode('authcode')).toBeUndefined();
+    jest.useRealTimers();
+  });
+
+  it('should remove any auth codes that have expired', (done) => {
+    service.storeAuthCodeJwt('x', 'jwt');
+
+    setTimeout(() => {
+      service.storeAuthCodeJwt('y', 'jwt2');
+      service.cleanAuthCodes();
+      expect(service.getJwtForAuthCode('x')).toBeUndefined();
+      expect(service.getJwtForAuthCode('y')).toEqual('jwt2');
+      done();
+    }, 600);
+  });
+
+  it('should remove any state values that have expired', (done) => {
+    service.storeState('x', new Map<string, string>());
+
+    setTimeout(() => {
+      service.storeState('y', new Map<string, string>());
+      service.cleanStateMap();
+      expect(service.getState('x')).toBeUndefined();
+      expect(service.getState('y')).toBeDefined();
+      done();
+    }, 600);
   });
 
   it('should return a JWT for a valid user object', () => {
@@ -146,7 +192,7 @@ describe('AuthService', () => {
       expiresOn: expect.any(Date),
     });
     expect(
-      userRefreshTokenRepository.save.mock.calls[0][0].expiresOn.getTime()
+      userRefreshTokenRepository.save.mock.calls[0][0].expiresOn.getTime(),
     ).toBeLessThanOrEqual(expectedExpiresOn);
   });
 
@@ -155,7 +201,7 @@ describe('AuthService', () => {
     expectedUserRefreshToken.id = 123;
 
     userRefreshTokenRepository.findOneBy.mockReturnValue(
-      Promise.resolve(expectedUserRefreshToken)
+      Promise.resolve(expectedUserRefreshToken),
     );
 
     const actual = await service.getRefreshToken('token');
@@ -171,29 +217,5 @@ describe('AuthService', () => {
     expect(userRefreshTokenRepository.delete).toHaveBeenCalledWith({
       token: 'x',
     });
-  });
-
-  it('should remove any auth codes that have expired', (done) => {
-    service.storeAuthCodeJwt('x', 'jwt');
-
-    setTimeout(() => {
-      service.storeAuthCodeJwt('y', 'jwt2');
-      service.cleanAuthCodes();
-      expect(service.getJwtForAuthCode('x')).toBeUndefined();
-      expect(service.getJwtForAuthCode('y')).toEqual('jwt2');
-      done();
-    }, 600);
-  });
-
-  it('should remove any state values that have expired', (done) => {
-    service.storeState('x', new Map<string, string>());
-
-    setTimeout(() => {
-      service.storeState('y', new Map<string, string>());
-      service.cleanStateMap();
-      expect(service.getState('x')).toBeUndefined();
-      expect(service.getState('y')).toBeDefined();
-      done();
-    }, 600);
   });
 });

@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { Store } from '@ngrx/store';
 import { WebsocketActions } from '@requestobot/util-requestobot-websocket';
 import { environment } from '../../environments/environment';
@@ -9,9 +9,10 @@ import { QueueOverlayComponent } from '../queue-overlay/queue-overlay.component'
 
 @Component({
   selector: 'app-home',
-  imports: [CommonModule, SongPlayerComponent, QueueOverlayComponent],
+  imports: [SongPlayerComponent, QueueOverlayComponent],
   standalone: true,
   templateUrl: './home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './home.component.css',
 })
 export class HomeComponent implements OnInit {

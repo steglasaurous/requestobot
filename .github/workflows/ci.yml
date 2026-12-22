@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  HUSKY: 0
+  NX_DAEMON: false
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npx nx run-many -t build
+
+      - name: Unit tests
+        run: npx nx run-many -t test --configuration=ci
+
+  server-e2e:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write CI environment
+        run: |
+          cat > .env <<'EOF'
+          TWITCH_APP_CLIENT_ID=ci-client-id
+          TWITCH_APP_CLIENT_SECRET=ci-client-secret
+          TWITCH_TOKEN_FILE=twitch_token.json
+          TWITCH_CHANNEL=ci_channel
+          BASE_URL=http://localhost:3000
+          PORT=3000
+          JWT_SECRET=ci-jwt-secret
+          JWT_EXPIRE_TIME=8h
+          REFRESH_TOKEN_SECRET=ci-refresh-secret
+          REFRESH_TOKEN_COOKIE_NAME=jwt_refresh
+          REFRESH_TOKEN_EXPIRE_TIME=365
+          DATABASE_USER=requestobot
+          DATABASE_PASSWORD=requestobot
+          DATABASE_HOST=localhost
+          DATABASE_PORT=5432
+          DATABASE_NAME=requestobot
+          MOD_IO_BASE_URL=https://example.invalid
+          MOD_IO_API_KEY=ci-modio-key
+          TRIPPY_TUNES_BASE_URL=https://trippytunes.club/api
+          NODE_ENV=test
+          EOF
+
+      - name: Prepare Docker
+        run: |
+          docker network inspect nginx_proxy-tier >/dev/null 2>&1 || docker network create nginx_proxy-tier
+          mkdir -p dumps
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml build db
+
+      - name: Server e2e tests
+        run: npx nx e2e requestobot-server-e2e --run-in-band --configuration=ci

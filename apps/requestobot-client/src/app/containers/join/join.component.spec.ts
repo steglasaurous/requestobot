@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { clientTestProviders } from '../../testing/test-providers';
 import { JoinComponent } from './join.component';
 
 describe('JoinComponent', () => {
@@ -8,6 +9,7 @@ describe('JoinComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [JoinComponent],
+      providers: clientTestProviders,
     }).compileComponents();
 
     fixture = TestBed.createComponent(JoinComponent);

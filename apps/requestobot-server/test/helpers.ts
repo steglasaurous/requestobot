@@ -1,6 +1,6 @@
 // Helper functions for unit tests.  Put utilities here that will be available globally
 // in specs.
-import { MockFunctionMetadata, ModuleMocker } from 'jest-mock';
+import { ModuleMocker } from 'jest-mock';
 import { Channel } from '../src/modules/data-store/entities/channel.entity';
 import { I18nService } from 'nestjs-i18n';
 import { Game } from '../src/modules/data-store/entities/game.entity';
@@ -41,10 +41,10 @@ export const getGenericNestMock = (token) => {
   //     debug: jest.fn(),
   //   };
   // }
-  const mockMetadata = moduleMocker.getMetadata(token) as MockFunctionMetadata<
-    any,
-    any
-  >;
+  const mockMetadata = moduleMocker.getMetadata(token);
+  if (!mockMetadata) {
+    return {};
+  }
   const Mock = moduleMocker.generateFromMetadata(mockMetadata);
   try {
     return new Mock();
@@ -85,6 +85,7 @@ export const getMockChatMessage = (): ChatMessage => {
     } as unknown as AbstractChatClient,
     message: '!req somesong',
     id: '1',
+    userId: '1',
     date: new Date(),
     color: '',
     emotes: new Map<string, string[]>(),

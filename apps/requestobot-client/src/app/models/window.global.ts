@@ -3,12 +3,11 @@ export interface WindowWithElectron extends Window {
     setValue: any;
     getValue: any;
     deleteValue: any;
-    openTwitchLogin: any;
+    openTwitchLogin: (url: string) => any;
     openDirectoryDialog: any;
   };
   login?: {
-    openTwitchLogin: any;
-    onProtocolHandle: any;
+    openTwitchLogin: (url: string) => any;
   };
   songs?: {
     processSong: any;

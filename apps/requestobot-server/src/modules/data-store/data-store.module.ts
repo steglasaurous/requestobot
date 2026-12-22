@@ -8,7 +8,6 @@ import { UserBotState } from './entities/user-bot-state.entity';
 import { DtoMappingService } from './services/dto-mapping.service';
 import { UserService } from './services/user.service';
 import { User } from './entities/user.entity';
-import { UserAuthSource } from './entities/user-auth-source.entity';
 import { SettingService } from './services/setting.service';
 import { SettingDefinition } from './entities/setting-definition.entity';
 import { Setting } from './entities/setting.entity';
@@ -26,7 +25,6 @@ import { UserRefreshToken } from './entities/user-refresh-token.entity';
       SongBan,
       UserBotState,
       User,
-      UserAuthSource,
       Setting,
       SettingDefinition,
       UserRefreshToken,

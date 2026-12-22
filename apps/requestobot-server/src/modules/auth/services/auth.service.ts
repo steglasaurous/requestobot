@@ -20,22 +20,19 @@ interface AuthCodeJwt {
 }
 
 /**
- * Handles generic authentication activites:
+ * Handles generic authentication activities:
  * - Generating and storing JWT tokens
- * - Storing auth codes (for use in dev environments for electron)
- * - Storing states (used to pass along to the authenticating party and checked on return)
  * - Generate and storing JWT refresh tokens
+ * - Legacy authorization-code state and one-time auth codes
  */
 @Injectable()
 export class AuthService {
-  // When generating a state value to pass through an authentication process,
-  // this stores that value along with any key/value pairs one might wish to associate with it
-  // Ex: Setting a value to indicate this is a web-based sign-in (for dev) vs opening the
-  // requestobot app
+  // DEPRECATED: OAuth state for GET /auth/twitch. Remove with the legacy authorization-code login.
   private stateMap: Map<string, Map<string, string>> = new Map<
     string,
     Map<string, string>
   >();
+  // DEPRECATED: One-time codes exchanged at GET /auth-code/:authCode. Remove with the legacy authorization-code login.
   private authCodes: Map<string, AuthCodeJwt> = new Map<string, AuthCodeJwt>();
   private logger: Logger = new Logger(this.constructor.name);
 
@@ -44,39 +41,55 @@ export class AuthService {
     @InjectRepository(UserRefreshToken)
     private userRefreshTokenRepository: Repository<UserRefreshToken>,
     @Inject(REFRESH_TOKEN_EXPIRE_TIME) private refreshTokenExpireTime: number,
+    // DEPRECATED: only used by legacy auth-code expiry. Remove with the authorization-code login.
     @Inject(AUTH_CODE_EXPIRE_TIME_MS) private authCodeExpireTime: number,
-    @Inject(STATE_VALUE_EXPIRE_TIME_MS) private stateValueExpireTime: number
+    // DEPRECATED: only used by legacy OAuth state expiry. Remove with the authorization-code login.
+    @Inject(STATE_VALUE_EXPIRE_TIME_MS) private stateValueExpireTime: number,
   ) {}
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   generateStateValue(): string {
     return crypto.randomBytes(20).toString('hex');
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   storeState(stateValue: string, keyValues: Map<string, string>) {
-    // Tack on a timestamp so we know when to expire state info.
     keyValues.set('timestamp', Date.now().toString());
     this.stateMap.set(stateValue, keyValues);
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   getState(
     stateValue: string,
-    invalidateState = true
+    invalidateState = true,
   ): Map<string, string> | undefined {
     if (this.stateMap.has(stateValue)) {
       const stateKeyValues = this.stateMap.get(stateValue);
-      if (invalidateState) {
+      const timestamp = parseInt(stateKeyValues.get('timestamp') ?? '', 10);
+      const isExpired =
+        !Number.isFinite(timestamp) ||
+        Date.now() - timestamp > this.stateValueExpireTime;
+
+      if (invalidateState || isExpired) {
         this.stateMap.delete(stateValue);
       }
+
+      if (isExpired) {
+        return undefined;
+      }
+
       return stateKeyValues;
     }
 
     return undefined;
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   generateAuthCode(): string {
     return crypto.randomBytes(16).toString('hex');
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   storeAuthCodeJwt(authCode: string, jwt: string) {
     this.authCodes.set(authCode, {
       authCode: authCode,
@@ -86,14 +99,19 @@ export class AuthService {
   }
 
   /**
-   * Returns the JWT for the given auth code.  Note that if successful, this will delete the authcode from the list.
+   * Returns the JWT for the given auth code. If successful, this deletes the auth code.
+   * @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded.
    */
   getJwtForAuthCode(authCode: string): string | undefined {
     if (this.authCodes.has(authCode)) {
-      const jwt = this.authCodes.get(authCode).jwt;
+      const authCodeJwt = this.authCodes.get(authCode);
       this.authCodes.delete(authCode);
 
-      return jwt;
+      if (Date.now() - authCodeJwt.timestamp > this.authCodeExpireTime) {
+        return undefined;
+      }
+
+      return authCodeJwt.jwt;
     }
 
     return undefined;
@@ -134,6 +152,7 @@ export class AuthService {
     await this.userRefreshTokenRepository.delete({ token: token });
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   @Cron('* * * * *')
   cleanAuthCodes() {
     const now = Date.now();
@@ -145,6 +164,7 @@ export class AuthService {
     });
   }
 
+  /** @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded. */
   @Cron('* * * * *')
   cleanStateMap() {
     const now = Date.now();

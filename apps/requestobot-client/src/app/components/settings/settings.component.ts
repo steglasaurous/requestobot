@@ -1,5 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatButton } from '@angular/material/button';
 import {
   MatDialogActions,
@@ -24,16 +24,16 @@ declare let window: WindowWithElectron;
 @Component({
   selector: 'app-settings',
   imports: [
-    CommonModule,
     MatButton,
     MatDialogActions,
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
     MatTabsModule,
-    MatSlideToggle,
-  ],
+    MatSlideToggle
+],
   templateUrl: './settings.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './settings.component.css',
 })
 export class SettingsComponent implements OnInit, OnDestroy {

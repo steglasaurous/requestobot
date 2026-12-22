@@ -16,6 +16,7 @@ import { ChannelManagerService } from '../../channel-manager/services/channel-ma
 import { SettingService } from '../../data-store/services/setting.service';
 import { DtoMappingService } from '../../data-store/services/dto-mapping.service';
 import { SettingDto as SettingDtoClass } from '../dto/setting.dto';
+import { assertChannelOwner } from '../channel-ownership';
 @Controller('api/channels/:channelId/settings')
 export class SettingController {
   private logger: Logger = new Logger(this.constructor.name);
@@ -46,11 +47,7 @@ export class SettingController {
       throw new BadRequestException('Channel does not exist');
     }
 
-    if (channel.channelName != request['user'].username) {
-      throw new BadRequestException(
-        'Only broadcasters can modify their channels'
-      );
-    }
+    assertChannelOwner(channel, request['user']);
 
     const settingDefinition = await this.settingService.getSettingDefinition(
       settingName

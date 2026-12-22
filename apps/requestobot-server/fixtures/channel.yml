@@ -8,6 +8,7 @@ items:
     joinedOn: '2023-01-01T12:53:12Z'
     lang: 'en'
     game: 1
+    ownerUser: '@channelActiveUser'
   channelDisabled:
     channelName: 'channeldisabled'
     chatServiceName: 'test-external'

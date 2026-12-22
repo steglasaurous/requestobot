@@ -2,6 +2,7 @@ import { AbstractChatClient } from './clients/abstract-chat.client';
 
 export interface BaseChatMessage {
   id: string;
+  userId: string;
   username: string;
   channelName: string;
   message: string;

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { getGenericNestMock } from '../../../../test/helpers';
 import {
+  BASE_URL,
   JWT_COOKIE_NAME,
   REFRESH_TOKEN_COOKIE_NAME,
 } from '../../../injection-tokens';
@@ -21,6 +22,8 @@ describe('AuthController', () => {
             return refreshTokenCookieName;
           case JWT_COOKIE_NAME:
             return jwtCookieName;
+          case BASE_URL:
+            return 'http://localhost:3000';
         }
         return getGenericNestMock(token);
       })

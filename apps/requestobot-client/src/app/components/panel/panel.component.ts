@@ -1,10 +1,11 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
     selector: 'app-panel',
-    imports: [CommonModule],
+    imports: [],
     templateUrl: './panel.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './panel.component.css'
 })
 export class PanelComponent {

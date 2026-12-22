@@ -1,4 +1,4 @@
-import { Component, forwardRef } from '@angular/core';
+import { Component, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import {
   ControlValueAccessor,
   FormsModule,
@@ -16,6 +16,7 @@ import {
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './input-text.component.html'
 })
 export class InputTextComponent implements ControlValueAccessor {

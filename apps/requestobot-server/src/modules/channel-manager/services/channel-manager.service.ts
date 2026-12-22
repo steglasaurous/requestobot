@@ -59,7 +59,8 @@ export class ChannelManagerService {
     inChannel = true,
     queueOpen = true,
     enabled = true,
-    game: Game | null = null
+    game: Game | null = null,
+    ownerUserId: number | null = null
   ): Promise<Channel> {
     let channel = await this.getChannel(channelName, chatServiceName);
 
@@ -71,6 +72,10 @@ export class ChannelManagerService {
       channel = new Channel();
       channel.channelName = channelName;
       channel.chatServiceName = chatServiceName;
+    }
+
+    if (ownerUserId && !channel.ownerUserId) {
+      channel.ownerUserId = ownerUserId;
     }
 
     channel.lang = lang;

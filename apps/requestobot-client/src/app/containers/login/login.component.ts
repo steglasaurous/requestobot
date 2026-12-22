@@ -1,14 +1,11 @@
-import { Component, Inject, isDevMode, OnDestroy, OnInit } from '@angular/core';
-import { WindowWithElectron } from '../../models/window.global';
-import { QUEUEBOT_API_BASE_URL } from '../../app.config';
-import { ButtonPrimaryComponent } from '../../components/button-primary/button-primary.component';
-import { InputTextComponent } from '../../components/input-text/input-text.component';
 import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { WindowWithElectron } from '../../models/window.global';
+import { ButtonPrimaryComponent } from '../../components/button-primary/button-primary.component';
 import { Store } from '@ngrx/store';
 import { AuthActions } from '../../state/auth/auth.actions';
 import { selectAuth } from '../../state/auth/auth.selectors';
@@ -18,59 +15,44 @@ import {
   LoginProcessState,
 } from '../../state/auth/auth.reducer';
 import { ToastrService } from 'ngx-toastr';
-import { NgIf } from '@angular/common';
-import log from 'electron-log/renderer';
+
 import { Subscription } from 'rxjs';
 
 declare let window: WindowWithElectron;
 
 @Component({
   selector: 'app-login',
-  imports: [
-    ButtonPrimaryComponent,
-    InputTextComponent,
-    ReactiveFormsModule,
-    NgIf,
-  ],
+  imports: [ButtonPrimaryComponent],
   providers: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './login.component.html',
 })
 export class LoginComponent implements OnInit, OnDestroy {
-  formGroup = new FormGroup({
-    authCode: new FormControl('', {
-      validators: [Validators.required],
-    }),
-  });
-
   auth$ = this.store.select(selectAuth);
   auth: AuthState = initialState;
   private subscriptions: Subscription[] = [];
-  constructor(
-    @Inject(QUEUEBOT_API_BASE_URL) private apiBaseUrl: string,
-    private store: Store,
-    private toastr: ToastrService
-  ) {}
-  ngOnInit() {
-    // If we're authenticated, go right to the good stuff.
-    if (window.login) {
-      window.login.onProtocolHandle((url: string) => {
-        const parsedUrl = new URL(url);
-        const authCode = parsedUrl.searchParams.get('authCode');
-        if (authCode) {
-          this.submitAuthCode(authCode);
-        } else {
-          log.error('Unable to get auth code from URL');
-        }
-      });
-    }
+  private openedVerificationUri = '';
 
+  constructor(
+    private store: Store,
+    private toastr: ToastrService,
+  ) {}
+
+  ngOnInit() {
     this.subscriptions.push(
       this.auth$.subscribe((auth) => {
         this.auth = auth;
         if (auth.loginProcessState === LoginProcessState.Fail) {
           this.toastr.error('Please try again.', 'Login Failed');
         }
-      })
+        if (
+          auth.verificationUri &&
+          auth.verificationUri !== this.openedVerificationUri
+        ) {
+          this.openedVerificationUri = auth.verificationUri;
+          this.openVerificationUri(auth.verificationUri);
+        }
+      }),
     );
   }
 
@@ -81,24 +63,18 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.subscriptions = [];
   }
 
-  submitAuthCode(value: string) {
-    this.store.dispatch(AuthActions.submitAuthCode({ authCode: value }));
+  startLogin() {
+    this.openedVerificationUri = '';
+    this.store.dispatch(AuthActions.startDeviceLogin());
   }
 
-  submitAuthCodeForm() {
-    if (this.formGroup.value.authCode != undefined) {
-      this.submitAuthCode(this.formGroup.value.authCode);
-    }
-  }
-
-  openLoginPage() {
-    if (window['settings']) {
-      window['settings'].openTwitchLogin();
+  openVerificationUri(uri: string) {
+    if (window.settings?.openTwitchLogin) {
+      window.settings.openTwitchLogin(uri);
     } else {
-      window.open(`${this.apiBaseUrl}/auth/twitch?mode=authcode`, '_blank');
+      window.open(uri, '_blank');
     }
   }
 
   protected readonly LoginProcessState = LoginProcessState;
-  protected readonly isDevMode = isDevMode;
 }

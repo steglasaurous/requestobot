@@ -33,8 +33,6 @@ services:
     image: registry.steglasaurous.com/requestobot-db:dev
     build: docker/db
     restart: always
-    ports:
-      - 5432:5432 # FIXME: Remove for actual deployment
     volumes:
       - requestobot-pgdata:/var/lib/postgresql/data
       - ./dumps:/docker-entrypoint-initdb.d

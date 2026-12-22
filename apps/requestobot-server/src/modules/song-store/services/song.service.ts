@@ -198,7 +198,8 @@ export class SongService {
     const outputMap = new Map<string, string>();
 
     const result = await this.songRepository.query(
-      `SELECT "songHash", "dataSignature" from "song" where "gameId" = ${game.id}`
+      `SELECT "songHash", "dataSignature" from "song" where "gameId" = $1`,
+      [game.id]
     );
 
     for (const keyPair of result) {

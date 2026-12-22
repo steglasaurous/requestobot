@@ -1,0 +1,10 @@
+{
+  "name": "requestobot-desktop",
+  "productName": "Requestobot Client",
+  "description": "Requestobot desktop client",
+  "version": "1.0.0",
+  "author": "steglasaurous",
+  "license": "MIT",
+  "private": true,
+  "main": "index.js"
+}

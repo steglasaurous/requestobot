@@ -1,17 +1,33 @@
 <div class="flex flex-col items-center justify-center h-screen">
   <div class="m-5">
     <app-button-primary
-            (click)="openLoginPage()" class="text-center font-bold">
-      <img src="assets/TwitchGlitchBlackOps.svg" alt="Twitch Logo" class="w-4 float-left mr-2"/> Login to Twitch
+      (click)="startLogin()"
+      class="text-center font-bold"
+      [disabled]="auth.loginProcessState === LoginProcessState.Pending"
+    >
+      <img
+        src="assets/TwitchGlitchBlackOps.svg"
+        alt="Twitch Logo"
+        class="w-4 float-left mr-2"
+      />
+      Login to Twitch
     </app-button-primary>
   </div>
 
-  <!-- When run in dev mode on localhost, this finishes the auth process -->
-  <div *ngIf="isDevMode()">
-    <div class="font-bold">Auth Code Login</div>
-    <form [formGroup]="formGroup" (ngSubmit)="submitAuthCodeForm()">
-      <app-input-text formControlName="authCode"></app-input-text>
-      <app-button-primary [disabled]="!formGroup.valid" [type]="'submit'">Submit</app-button-primary>
-    </form>
-  </div>
+  @if (auth.loginProcessState === LoginProcessState.Pending && auth.userCode) {
+    <div class="m-5 text-center">
+      <div class="font-bold">Enter this code on Twitch</div>
+      <div class="text-2xl tracking-widest m-3">{{ auth.userCode }}</div>
+      <div>Waiting for Twitch authorization...</div>
+      @if (auth.verificationUri) {
+        <div class="m-3">
+          <app-button-primary
+            (click)="openVerificationUri(auth.verificationUri)"
+          >
+            Open Twitch
+          </app-button-primary>
+        </div>
+      }
+    </div>
+  }
 </div>

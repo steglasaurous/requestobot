@@ -8,7 +8,25 @@ import {
   Parser,
   Resolver,
 } from 'typeorm-fixtures-cli';
+import fs from 'node:fs';
 import path from 'node:path';
+
+function getFixturesPath(): string {
+  let dir = process.cwd();
+
+  while (true) {
+    const fixturesPath = path.join(dir, 'apps/requestobot-server/fixtures');
+    if (fs.existsSync(path.join(dir, 'nx.json')) && fs.existsSync(fixturesPath)) {
+      return fixturesPath;
+    }
+
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      return path.resolve('apps/requestobot-server/fixtures');
+    }
+    dir = parent;
+  }
+}
 
 @Command({
   name: 'load-fixtures',
@@ -28,7 +46,7 @@ export class LoadFixtures extends CommandRunner {
 
     const loader = new Loader();
     // FIXME: Need to confirm this path
-    loader.load(path.resolve('apps/requestobot-server/fixtures'));
+    loader.load(getFixturesPath());
     const resolver = new Resolver();
     const fixtures = resolver.resolve(loader.fixtureConfigs);
     const builder = new Builder(dataSource, new Parser(), false);

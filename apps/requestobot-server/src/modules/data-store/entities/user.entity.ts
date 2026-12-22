@@ -1,5 +1,4 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
-import { UserAuthSource } from './user-auth-source.entity';
 import { UserRefreshToken } from './user-refresh-token.entity';
 
 @Entity()
@@ -10,8 +9,8 @@ export class User {
   username: string;
   @Column()
   displayName: string;
-  @OneToMany(() => UserAuthSource, (userAuthSource) => userAuthSource.user)
-  userAuthSources: UserAuthSource[];
+  @Column({ unique: true, nullable: true })
+  twitchUserId: string | null;
 
   @OneToMany(() => UserRefreshToken, (userRefreshToken) => userRefreshToken.user)
   userRefreshTokens: UserRefreshToken[];

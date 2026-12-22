@@ -132,7 +132,7 @@ Everything below here is useful if you want to contribute towards developing the
 
 You will need the following installed:
 
-* NodeJS >= 20.x
+* NodeJS 26.15.1 (see `.nvmrc`)
 * Docker Desktop (or Docker Engine) - for running a database if running the server locally.
 * python 3.x and python's setuptools package installed (see note below)
 
@@ -148,6 +148,12 @@ You will need the following installed:
 > **NOTE**
 > If you run into an error during npm install that includes `ModuleNotFoundError: No module named 'distutils'`, make sure to install
 > Python's `setuptools` package on your OS.  For Ubuntu, use: `sudo apt install python3-setuptools`.  On Windows use `pip install setuptools`
+
+## Continuous integration
+
+Pull requests and pushes to `main` run GitHub Actions that build the workspace, run unit tests, and run the requestobot-server e2e suite.
+
+Pushing a tag named `requestobot-desktop@x.y.z` builds Windows, Linux, and macOS packages for the desktop app and attaches them to the GitHub Release for that tag.
 
 ## Unit tests
 
@@ -165,7 +171,7 @@ nx test requestobot-server
 ### Requirements
 
 * Docker and docker compose plugin (for spinning up the database)
-* Node.js 22.23.4 or any later patched release (22.23.4+, 24.22.1+, or 26.12.1+) for running the server locally. Node 20 is end of life and has no fix for CVE-2026-111497.
+* Node.js 26.15.1 from `.nvmrc`, or another patched release allowed by `package.json` engines (24.22.1+ or 26.12.1+). NestJS 12 Jest tests need Node 24.9+.
 
 ### Usage
 

@@ -1,24 +1,37 @@
-import { Controller, Get, Res, Inject, Query, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Res,
+  Inject,
+  Param,
+  Query,
+  HttpCode,
+  Logger,
+} from '@nestjs/common';
 import { AuthService } from '../services/auth.service';
 import { Response } from 'express';
-
 import {
   BASE_URL,
   JWT_COOKIE_NAME,
-  JWT_EXPIRE_TIME,
   REFRESH_TOKEN_COOKIE_NAME,
   TWITCH_CLIENT_ID,
   TWITCH_CLIENT_SECRET,
 } from '../../../injection-tokens';
-import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
-import { UserService } from '../../data-store/services/user.service';
-import { AuthSource } from '../../data-store/entities/user-auth-source.entity';
 import {
+  getJwtCookieOptions,
+  getRefreshCookieOptions,
+} from '../cookie-options';
+import {
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTemporaryRedirectResponse,
 } from '@nestjs/swagger';
+import { TwitchDeviceAuthService } from '../services/twitch-device-auth.service';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { UserService } from '../../data-store/services/user.service';
 
 @Controller('auth/twitch')
 export class TwitchAuthController {
@@ -26,24 +39,85 @@ export class TwitchAuthController {
 
   constructor(
     private authService: AuthService,
+    private twitchDeviceAuthService: TwitchDeviceAuthService,
     @Inject(JWT_COOKIE_NAME) private jwtCookieName: string,
-    @Inject(JWT_EXPIRE_TIME) private jwtExpireTime: string,
-    @Inject(TWITCH_CLIENT_ID) private twitchClientId: string,
-    @Inject(TWITCH_CLIENT_SECRET) private twitchClientSecret: string,
     @Inject(BASE_URL) private baseUrl: string,
     @Inject(REFRESH_TOKEN_COOKIE_NAME) private refreshTokenCookieName: string,
+    // DEPRECATED: only used by GET /auth/twitch. Remove with the authorization-code login.
+    @Inject(TWITCH_CLIENT_ID) private twitchClientId: string,
+    // DEPRECATED: only used by GET /auth/twitch/return. Remove with the authorization-code login.
+    @Inject(TWITCH_CLIENT_SECRET) private twitchClientSecret: string,
+    // DEPRECATED: only used by GET /auth/twitch/return. Remove with the authorization-code login.
     private readonly httpService: HttpService,
-    private userService: UserService
+    // DEPRECATED: only used by GET /auth/twitch/return. Remove with the authorization-code login.
+    private userService: UserService,
   ) {}
 
   @ApiOperation({
-    summary: 'Start the Twitch authentication process',
+    summary: 'Start Twitch device-code authentication',
     tags: ['Auth'],
   })
-  @ApiParam({ name: 'mode', enum: [] }) // FIXME: CONTINUE HERE
+  @ApiOkResponse({
+    description:
+      'Returns a login id, user code, and Twitch verification URI for the client to display',
+  })
+  @Post('/device')
+  @HttpCode(200)
+  async startDeviceLogin() {
+    return this.twitchDeviceAuthService.startLogin();
+  }
+
+  @ApiOperation({
+    summary: 'Poll a pending Twitch device-code login',
+    tags: ['Auth'],
+  })
+  @ApiParam({
+    name: 'loginId',
+    description: 'Login id returned from POST /auth/twitch/device',
+  })
+  @Get('/device/:loginId')
+  async pollDeviceLogin(
+    @Param('loginId') loginId: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.twitchDeviceAuthService.pollLogin(loginId);
+
+    if (result.status === 'pending') {
+      return { status: 'pending' };
+    }
+
+    if (result.status === 'failed') {
+      response.status(400);
+      return { status: 'failed', error: result.error };
+    }
+
+    const jwt = this.authService.getJwt(result.user);
+    const refreshToken = await this.authService.generateRefreshToken(
+      result.user,
+    );
+
+    response.cookie(this.jwtCookieName, jwt, getJwtCookieOptions(this.baseUrl));
+    response.cookie(
+      this.refreshTokenCookieName,
+      refreshToken,
+      getRefreshCookieOptions(this.baseUrl),
+    );
+
+    return { status: 'OK', username: result.username };
+  }
+
+  /**
+   * @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded.
+   */
+  @ApiOperation({
+    summary: 'Start the legacy Twitch authorization-code login',
+    deprecated: true,
+    tags: ['Auth'],
+  })
+  @ApiParam({ name: 'mode', enum: [] })
   @ApiTemporaryRedirectResponse({
     description:
-      'Redirects to twitch attaching a generated state value that is used in the return redirect from twitch',
+      'Redirects to Twitch with a generated state value that is checked on the return redirect',
   })
   @Get('/')
   authTwitchStart(@Query('mode') mode: string, @Res() res: Response) {
@@ -60,47 +134,41 @@ export class TwitchAuthController {
     res.redirect(url);
   }
 
+  /**
+   * @deprecated Use Twitch device flow (POST /auth/twitch/device and GET /auth/twitch/device/:loginId). Remove after old clients are upgraded.
+   */
   @ApiOperation({
     summary:
-      'Endpoint where twitch authentication returns to with verification info',
+      'Legacy endpoint where Twitch returns an authorization code for old clients',
+    deprecated: true,
     tags: ['Auth'],
   })
   @ApiParam({
     name: 'code',
-    description:
-      'auth code returned from twitch to resolve into an OAuth token',
+    description: 'Authorization code returned from Twitch',
   })
-  @ApiParam({ name: 'scope', description: 'twitch scope' })
+  @ApiParam({ name: 'scope', description: 'Twitch scope' })
   @ApiParam({
     name: 'state',
-    description:
-      'state value as passed from /auth/twitch to verify it is a valid login flow',
+    description: 'State value passed from GET /auth/twitch',
   })
   @Get('/return')
   async authTwitchReturn(
     @Query('code') code: string,
     @Query('scope') scope: string,
-    @Query('state')
-    state: string,
-    @Res({ passthrough: true }) response: Response
+    @Query('state') state: string,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    // FIXME: THis has ZERO error handling.  Need to add handling for:
-    // - Error returned from twitch (user didn't authorize, redirect was incorrect, etc.)
-    // - Code exchange failed
-    // - API call to get user information failed.
-
     const stateKeyValues = this.authService.getState(state);
     if (!stateKeyValues) {
-      // Invalid state - run them through authentication again.
       this.logger.debug(
         'Twitch auth failed: State value was not found in stateMap',
-        { state: state, code: code, scope: scope }
+        { state: state, scope: scope },
       );
       response.redirect('/auth/twitch');
       return;
     }
 
-    // Send server-server request to get actual oauth token.
     const oauthCodeResponse = await firstValueFrom(
       this.httpService.post('https://id.twitch.tv/oauth2/token', {
         client_id: this.twitchClientId,
@@ -108,28 +176,23 @@ export class TwitchAuthController {
         code: code,
         grant_type: 'authorization_code',
         redirect_uri: `${this.baseUrl}/auth/twitch/return`,
-      })
+      }),
     );
-    // FIXME: Add error handling if request failed, or code was invalid
 
     const tokenData = oauthCodeResponse.data;
-
-    // Now use the token I got to get info about the user.
     const userInfo = await firstValueFrom(
       this.httpService.get('https://api.twitch.tv/helix/users', {
         headers: {
           Authorization: 'Bearer ' + tokenData.access_token,
           'Client-Id': this.twitchClientId,
         },
-      })
+      }),
     );
-    // FIXME: Add error handling if API request failed.
 
-    const user = await this.userService.loginUser(
-      AuthSource.TWITCH,
-      userInfo.data.data[0].id,
-      userInfo.data.data[0].login,
-      userInfo.data.data[0]
+    const twitchUser = userInfo.data.data[0];
+    const user = await this.userService.loginTwitchUser(
+      twitchUser.id,
+      twitchUser.login,
     );
 
     const authCode = this.authService.generateAuthCode();
@@ -137,10 +200,12 @@ export class TwitchAuthController {
     const refreshToken = await this.authService.generateRefreshToken(user);
 
     this.authService.storeAuthCodeJwt(authCode, jwt);
-    response.cookie(this.jwtCookieName, jwt);
-    response.cookie(this.refreshTokenCookieName, refreshToken, {
-      path: '/auth/refresh',
-    });
+    response.cookie(this.jwtCookieName, jwt, getJwtCookieOptions(this.baseUrl));
+    response.cookie(
+      this.refreshTokenCookieName,
+      refreshToken,
+      getRefreshCookieOptions(this.baseUrl),
+    );
 
     this.logger.log('User logged in successfully', {
       username: user.displayName,
@@ -148,19 +213,14 @@ export class TwitchAuthController {
       userId: user.id,
     });
 
-    if (stateKeyValues.has('mode')) {
-      switch (stateKeyValues.get('mode')) {
-        case 'authcode':
-          // Return an auth code in the result that any client can use to get
-          // a JWT.
-          response.send('Paste this code into the client app: ' + authCode);
-          return;
-      }
+    if (
+      stateKeyValues.has('mode') &&
+      stateKeyValues.get('mode') === 'authcode'
+    ) {
+      response.send('Paste this code into the client app: ' + authCode);
+      return;
     }
 
-    // Assume it's an electron app and we redirect to the app url
     response.redirect(`requestobot://?authCode=${authCode}`);
-
-    return;
   }
 }

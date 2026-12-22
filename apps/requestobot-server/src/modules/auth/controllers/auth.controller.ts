@@ -9,9 +9,14 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import {
+  BASE_URL,
   JWT_COOKIE_NAME,
   REFRESH_TOKEN_COOKIE_NAME,
 } from '../../../injection-tokens';
+import {
+  getJwtCookieOptions,
+  getRefreshCookieOptions,
+} from '../cookie-options';
 import { AuthService } from '../services/auth.service';
 import {
   ApiCookieAuth,
@@ -36,6 +41,7 @@ export class AuthController {
   constructor(
     @Inject(REFRESH_TOKEN_COOKIE_NAME) private refreshTokenCookieName: string,
     @Inject(JWT_COOKIE_NAME) private jwtCookieName: string,
+    @Inject(BASE_URL) private baseUrl: string,
     private authService: AuthService
   ) {}
 
@@ -51,7 +57,7 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({
     description:
-      'If the refresh token is not present, invalid or expired.  Client should redirect to /auth/twitch to login again.',
+      'If the refresh token is not present, invalid or expired. Client should start Twitch device login again.',
   })
   @Get('refresh')
   async refreshJwt(@Req() request: Request, @Res() response: Response) {
@@ -81,10 +87,16 @@ export class AuthController {
     );
     const newAccessToken = this.authService.getJwt(token.user);
 
-    response.cookie(this.jwtCookieName, newAccessToken);
-    response.cookie(this.refreshTokenCookieName, newRefreshToken, {
-      path: '/auth/refresh',
-    });
+    response.cookie(
+      this.jwtCookieName,
+      newAccessToken,
+      getJwtCookieOptions(this.baseUrl)
+    );
+    response.cookie(
+      this.refreshTokenCookieName,
+      newRefreshToken,
+      getRefreshCookieOptions(this.baseUrl)
+    );
 
     response.send({ status: 'OK', username: token.user.username });
   }
@@ -118,8 +130,11 @@ export class AuthController {
   })
   @Get('logout')
   logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie(this.jwtCookieName);
-    response.clearCookie(this.refreshTokenCookieName);
+    response.clearCookie(this.jwtCookieName, getJwtCookieOptions(this.baseUrl));
+    response.clearCookie(
+      this.refreshTokenCookieName,
+      getRefreshCookieOptions(this.baseUrl)
+    );
     response.statusCode = 204;
 
     // FIXME: This does not clear the refresh token from the database, as the cookie will only be sent

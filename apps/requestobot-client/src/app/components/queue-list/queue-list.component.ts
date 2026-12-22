@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SongRequestDto } from '@requestobot/util-dto';
 import {
@@ -28,6 +28,7 @@ import { Subscription } from 'rxjs';
     PanelComponent,
   ],
   providers: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './queue-list.component.html',
 })
 export class QueueListComponent implements OnInit, OnDestroy {

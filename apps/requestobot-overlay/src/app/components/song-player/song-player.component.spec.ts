@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { overlayTestProviders } from '../../testing/test-providers';
 import { SongPlayerComponent } from './song-player.component';
 
 describe('SongPlayerComponent', () => {
@@ -8,6 +9,7 @@ describe('SongPlayerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SongPlayerComponent],
+      providers: overlayTestProviders,
     }).compileComponents();
 
     fixture = TestBed.createComponent(SongPlayerComponent);

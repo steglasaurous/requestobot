@@ -13,7 +13,6 @@ import {
   REFRESH_TOKEN_EXPIRE_TIME,
   REFRESH_TOKEN_SECRET,
   STATE_VALUE_EXPIRE_TIME_MS,
-  STEAM_APIKEY,
   TWITCH_CLIENT_ID,
   TWITCH_CLIENT_SECRET,
 } from '../../injection-tokens';
@@ -21,8 +20,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { DataStoreModule } from '../data-store/data-store.module';
 import { TwitchAuthController } from './controllers/twitch-auth.controller';
-import { HttpModule } from '@nestjs/axios';
 import { AuthCodeController } from './controllers/auth-code.controller';
+import { HttpModule } from '@nestjs/axios';
+import { TwitchDeviceAuthService } from './services/twitch-device-auth.service';
 
 @Module({
   imports: [
@@ -35,7 +35,9 @@ import { AuthCodeController } from './controllers/auth-code.controller';
         // FIXME: Should use JWT_SECRET and JWT_EXPIRE_TIME from injection, but apparently I can't use @Inject() in this context.
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRE_TIME'),
+          expiresIn: configService.get<string>(
+            'JWT_EXPIRE_TIME',
+          ) as `${number}${'s' | 'm' | 'h' | 'd'}`,
         },
       }),
       inject: [ConfigService],
@@ -44,15 +46,8 @@ import { AuthCodeController } from './controllers/auth-code.controller';
   ],
   providers: [
     AuthService,
-    // SteamAuthStrategy,
+    TwitchDeviceAuthService,
     JwtStrategy,
-    {
-      provide: STEAM_APIKEY,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        return config.get<string>('STEAM_APIKEY');
-      },
-    },
     {
       provide: BASE_URL,
       inject: [ConfigService],
@@ -110,15 +105,18 @@ import { AuthCodeController } from './controllers/auth-code.controller';
         return config.get<string>('TWITCH_APP_CLIENT_SECRET');
       },
     },
+    // DEPRECATED: legacy auth-code TTL. Remove with GET /auth-code/:authCode after old clients are upgraded.
     {
       provide: AUTH_CODE_EXPIRE_TIME_MS,
       useValue: 300000,
     },
+    // DEPRECATED: legacy OAuth state TTL. Remove with GET /auth/twitch after old clients are upgraded.
     {
       provide: STATE_VALUE_EXPIRE_TIME_MS,
       useValue: 300000,
     },
   ],
+  // AuthCodeController is deprecated. Remove it with the authorization-code login after old clients are upgraded.
   controllers: [AuthController, TwitchAuthController, AuthCodeController],
   exports: [AuthService, JWT_COOKIE_NAME],
 })

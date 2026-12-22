@@ -10,7 +10,6 @@ import { SongRequest } from './modules/data-store/entities/song-request.entity';
 
 import { UserBotState } from './modules/data-store/entities/user-bot-state.entity';
 import { User } from './modules/data-store/entities/user.entity';
-import { UserAuthSource } from './modules/data-store/entities/user-auth-source.entity';
 import { Migration1703611705901 } from './migrations/1703611705901-migration';
 import { InitialStaticDataMigration1703611705901 } from './migrations/1703611705901-initial-static-data-migration';
 import { Migration1703732675188 } from './migrations/1703732675188-migration';
@@ -35,6 +34,8 @@ import { Migration1734838703767 } from './migrations/1734838703767-migration';
 import { Migration1736277542330 } from './migrations/1736277542330-migration';
 import { Migration1738416054868 } from './migrations/1738416054868-migration';
 import { Migration1742419946333 } from './migrations/1742419946333-migration';
+import { Migration1766088000000 } from './migrations/1766088000000-channel-owner-user-id';
+import { Migration1766250000000 } from './migrations/1766250000000-twitch-user-id';
 
 export const typeORMAppConfig: DataSourceOptions = {
   type: 'postgres',
@@ -51,7 +52,6 @@ export const typeORMAppConfig: DataSourceOptions = {
     SongBan,
     UserBotState,
     User,
-    UserAuthSource,
     Setting,
     SettingDefinition,
     UserRefreshToken,
@@ -77,6 +77,8 @@ export const typeORMAppConfig: DataSourceOptions = {
     Migration1736277542330,
     Migration1738416054868,
     Migration1742419946333,
+    Migration1766088000000,
+    Migration1766250000000,
   ],
   migrationsRun: true,
 };

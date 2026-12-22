@@ -6,7 +6,6 @@ import {
   Get,
   Param,
   Put,
-  Query,
   Req,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -27,7 +26,6 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { SongRequestDto as SongRequestDtoClass } from '../dto/song-request.dto';
 import { I18nService } from 'nestjs-i18n';
@@ -35,6 +33,9 @@ import {
   ChatManagerService,
   MessageFormatterService,
 } from '@steglasaurous/chat';
+import { assertChannelOwner, isChannelOwner } from '../channel-ownership';
+import { SongRequest } from '../../data-store/entities/song-request.entity';
+import { UserJwt } from '../../auth/models/user-jwt';
 
 @Controller('api/channels/:channelId/song-requests')
 export class SongRequestsController {
@@ -48,24 +49,17 @@ export class SongRequestsController {
   ) {}
 
   @ApiOperation({
-    description:
-      'Retrieves the request queue for the given channel, optionally moving the queue forward if nextsong is defined',
+    description: 'Retrieves the request queue for the given channel',
     tags: ['Request Queue'],
   })
   @ApiParam({
     name: 'channelId',
     description: 'The channelId to work with (see GET /api/channels)',
   })
-  @ApiQuery({
-    name: 'nextsong',
-    description:
-      'If set to true, advances the song queue ahead as if !nextsong was used',
-  })
   @ApiOkResponse({ type: [SongRequestDtoClass] })
   @Get()
   async getSongRequestQueue(
-    @Param('channelId') channelId: number,
-    @Query('nextsong') getNextSong: boolean
+    @Param('channelId') channelId: number
   ): Promise<SongRequestDto[]> {
     const channel = await this.channelRepository.findOneBy({
       id: channelId,
@@ -73,11 +67,6 @@ export class SongRequestsController {
 
     if (!channel) {
       throw new BadRequestException('ChannelName does not exist');
-    }
-
-    // If nextsong is true, trigger the next song handling before returning results.
-    if (getNextSong) {
-      await this.songRequestService.getNextRequest(channel);
     }
 
     const songRequests = await this.songRequestService.getAllRequests(channel);
@@ -111,14 +100,24 @@ export class SongRequestsController {
       throw new UnprocessableEntityException('Invalid channel id');
     }
 
-    // Confirm this user owns the channel this belongs to.
-    if (request['user'].username != channel.channelName) {
-      throw new UnauthorizedException('You are not the owner of this channel.');
+    assertChannelOwner(channel, request['user']);
+
+    const sourceSongRequest = await this.getSongRequestForChannel(
+      songRequestId,
+      channelId
+    );
+    const destinationSongRequest = await this.getSongRequestForChannel(
+      swapOrderDto.songRequestId,
+      channelId
+    );
+    if (!sourceSongRequest || !destinationSongRequest) {
+      throw new BadRequestException('Song request does not exist');
     }
 
     await this.songRequestService.swapOrder(
       songRequestId,
-      swapOrderDto.songRequestId
+      swapOrderDto.songRequestId,
+      Number(channelId)
     );
 
     return true;
@@ -146,9 +145,7 @@ export class SongRequestsController {
       throw new UnprocessableEntityException('Invalid channel id');
     }
 
-    if (request['user'].username != channel.channelName) {
-      throw new UnauthorizedException('You are not the owner of this channel.');
-    }
+    assertChannelOwner(channel, request['user']);
 
     const nextRequest = await this.songRequestService.getNextRequest(channel);
     if (nextRequest) {
@@ -193,17 +190,15 @@ export class SongRequestsController {
     if (!request['user']) {
       throw new UnauthorizedException('Login required.');
     }
-    const songRequest = await this.songRequestService.getRequestById(
-      songRequestId
+    const songRequest = await this.getSongRequestForChannel(
+      songRequestId,
+      channelId
     );
     if (!songRequest) {
       throw new BadRequestException('Song request does not exist');
     }
 
-    if (
-      request['user'].username != songRequest.channel.channelName &&
-      request['user'].username != songRequest.requesterName
-    ) {
+    if (!this.canMutateSongRequest(songRequest, request['user'])) {
       throw new UnauthorizedException(
         'User is not the broadcaster nor the original requester of this request.'
       );
@@ -251,17 +246,12 @@ export class SongRequestsController {
     if (!request['user']) {
       throw new UnauthorizedException('Login required.');
     }
-    const songRequest = await this.songRequestService.getRequestById(
-      songRequestId
-    );
+    const songRequest = await this.getSongRequestForChannel(songRequestId, id);
     if (!songRequest) {
       throw new BadRequestException('Song request does not exist');
     }
 
-    if (
-      request['user'].username != songRequest.channel.channelName &&
-      request['user'].username != songRequest.requesterName
-    ) {
+    if (!this.canMutateSongRequest(songRequest, request['user'])) {
       throw new UnauthorizedException(
         'User is not the broadcaster nor the original requester of this request.'
       );
@@ -291,11 +281,33 @@ export class SongRequestsController {
       throw new UnprocessableEntityException('Invalid channel id');
     }
 
-    if (request['user'].username != channel.channelName) {
-      throw new UnauthorizedException('You are not the owner of this channel.');
-    }
+    assertChannelOwner(channel, request['user']);
 
     // We're the owner, so we're good.
     await this.songRequestService.clearAllRequests(channel);
+  }
+
+  private async getSongRequestForChannel(
+    songRequestId: number,
+    channelId: number | string
+  ): Promise<SongRequest | null> {
+    const songRequest = await this.songRequestService.getRequestById(
+      songRequestId
+    );
+    if (!songRequest || songRequest.channel.id !== Number(channelId)) {
+      return null;
+    }
+
+    return songRequest;
+  }
+
+  private canMutateSongRequest(
+    songRequest: SongRequest,
+    user: UserJwt
+  ): boolean {
+    return (
+      isChannelOwner(songRequest.channel, user) ||
+      user.username === songRequest.requesterName
+    );
   }
 }

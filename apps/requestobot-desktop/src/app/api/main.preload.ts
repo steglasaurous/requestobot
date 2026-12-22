@@ -16,7 +16,6 @@ const IPC_SONG_DOWNLOADER_PROCESS_SONG = 'songDownloader.processSong';
 const IPC_SONG_DOWNLOADER_PROCESS_SONG_PROGRESS =
   'songDownloader.processSongProgress';
 
-const IPC_PROTOCOL_HANDLER = 'login.protocolHandler';
 const IPC_OPEN_DIRECTORY_DIALOG = 'settings.openDirectoryDialog';
 
 /*
@@ -31,7 +30,8 @@ contextBridge.exposeInMainWorld('settings', {
   setValue: (key: string, value: string) =>
     ipcRenderer.invoke(IPC_SETTINGS_SET_VALUE, key, value),
   getValue: (key: string) => ipcRenderer.invoke(IPC_SETTINGS_GET_VALUE, key),
-  openTwitchLogin: () => ipcRenderer.invoke(IPC_OPEN_TWITCH_LOGIN),
+  openTwitchLogin: (url: string) =>
+    ipcRenderer.invoke(IPC_OPEN_TWITCH_LOGIN, url),
   deleteValue: (key: string) =>
     ipcRenderer.invoke(IPC_SETTINGS_DELETE_VALUE, key),
   openDirectoryDialog: (defaultPath?: string) =>
@@ -40,11 +40,8 @@ contextBridge.exposeInMainWorld('settings', {
 
 // For some reason, this errors out with "
 contextBridge.exposeInMainWorld('login', {
-  openTwitchLogin: () => ipcRenderer.invoke(IPC_OPEN_TWITCH_LOGIN),
-  onProtocolHandle: (callback: any) =>
-    ipcRenderer.on(IPC_PROTOCOL_HANDLER, (_event, url) => {
-      callback(url);
-    }),
+  openTwitchLogin: (url: string) =>
+    ipcRenderer.invoke(IPC_OPEN_TWITCH_LOGIN, url),
 });
 
 contextBridge.exposeInMainWorld('songs', {
@@ -55,6 +52,6 @@ contextBridge.exposeInMainWorld('songs', {
       IPC_SONG_DOWNLOADER_PROCESS_SONG_PROGRESS,
       (_event, songState) => {
         callback(songState);
-      }
+      },
     ),
 });

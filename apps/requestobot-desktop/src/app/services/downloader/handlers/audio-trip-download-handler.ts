@@ -6,8 +6,8 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import axios, { AxiosProgressEvent, AxiosResponse } from 'axios';
-import decompress from 'decompress';
 import log from 'electron-log/main';
+import { extractZip } from '../extract-zip';
 
 export class AudioTripDownloadHandler implements DownloadHandler {
   constructor(private songsDir?: string) {
@@ -69,12 +69,23 @@ export class AudioTripDownloadHandler implements DownloadHandler {
             const destination = this.getSongDir(song);
             fs.mkdirSync(destination);
 
-            decompress(zipFilename, destination).then(() => {
-              log.debug('Decompressing done');
-              songState.downloadState = DownloadState.Complete;
-              songStateCallback(songState);
-              resolve();
-            });
+            extractZip(zipFilename, destination)
+              .then(() => {
+                log.debug('Decompressing done');
+                songState.downloadState = DownloadState.Complete;
+                songStateCallback(songState);
+                resolve();
+              })
+              .catch((e) => {
+                log.warn(`Failed to extract ${zipFilename}`, {
+                  error: e,
+                  songId: song.id,
+                  title: song.title,
+                });
+                songState.downloadState = DownloadState.Failed;
+                songStateCallback(songState);
+                reject(e);
+              });
           });
         })
         .catch((e) => {

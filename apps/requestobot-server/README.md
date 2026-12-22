@@ -49,10 +49,10 @@
 - [ ] Server: !rollback - put the last song that was popped off the queue back on top
 - [ ] Server: Add ability to set limits on how many requests can be queued per user, per role, etc.
 - [ ] Idea: Allow adding search filters by difficulty, so streamer can limit difficulty level being requested.
-- [ ] Implement github action to build & run tests in CI
 
 ## Done
 - 
+- [x] Implement github action to build & run tests in CI
 - [x] Implement a web client that shows the current queue (usable as an OBS overlay)
 - [x] UI: Implement next song button to advance the queue
 - [x] Server: Implement song-request PUT to modify a request (setting song as active)
