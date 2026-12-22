@@ -31,7 +31,7 @@ async function bootstrap() {
       helmet({
         // Swagger UI needs inline scripts/styles in non-production environments.
         contentSecurityPolicy: isProduction ? undefined : false,
-      })
+      }),
     );
     app.enableCors({
       credentials: true,
@@ -56,6 +56,20 @@ async function bootstrap() {
     app.use('/auth/validate', authRateLimiter);
     app.use('/auth/refresh', authRateLimiter);
     app.use('/auth/logout', authRateLimiter);
+    // DEPRECATED: rate limits for the legacy authorization-code login.
+    // Remove with GET /auth/twitch, GET /auth/twitch/return, and GET /auth-code/:authCode
+    // after clients use POST /auth/twitch/device and GET /auth/twitch/device/:loginId.
+    // Do not mount this on the /auth/twitch prefix; that also matches device polling.
+    app.use((req, res, next) => {
+      if (
+        req.path === '/auth/twitch' ||
+        req.path === '/auth/twitch/return' ||
+        req.path.startsWith('/auth-code/')
+      ) {
+        return authRateLimiter(req, res, next);
+      }
+      return next();
+    });
     app.use('/auth/twitch/device', (req, res, next) => {
       if (req.method === 'POST') {
         return authRateLimiter(req, res, next);
@@ -113,7 +127,7 @@ async function bootstrap() {
     const app = await NestFactory.createApplicationContext(ImportWorkerModule);
     const logger = new Logger('worker-main');
     const songImporterManagerService = app.get<SongImporterManagerService>(
-      SongImporterManagerService
+      SongImporterManagerService,
     );
     await songImporterManagerService.runImporters();
     logger.log('Worker: Finished running importers. Shutting down worker.');

@@ -4,6 +4,7 @@ import { AuthController } from './controllers/auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import {
+  AUTH_CODE_EXPIRE_TIME_MS,
   BASE_URL,
   JWT_COOKIE_NAME,
   JWT_EXPIRE_TIME,
@@ -11,6 +12,7 @@ import {
   REFRESH_TOKEN_COOKIE_NAME,
   REFRESH_TOKEN_EXPIRE_TIME,
   REFRESH_TOKEN_SECRET,
+  STATE_VALUE_EXPIRE_TIME_MS,
   TWITCH_CLIENT_ID,
   TWITCH_CLIENT_SECRET,
 } from '../../injection-tokens';
@@ -18,6 +20,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { DataStoreModule } from '../data-store/data-store.module';
 import { TwitchAuthController } from './controllers/twitch-auth.controller';
+import { AuthCodeController } from './controllers/auth-code.controller';
 import { HttpModule } from '@nestjs/axios';
 import { TwitchDeviceAuthService } from './services/twitch-device-auth.service';
 
@@ -102,8 +105,19 @@ import { TwitchDeviceAuthService } from './services/twitch-device-auth.service';
         return config.get<string>('TWITCH_APP_CLIENT_SECRET');
       },
     },
+    // DEPRECATED: legacy auth-code TTL. Remove with GET /auth-code/:authCode after old clients are upgraded.
+    {
+      provide: AUTH_CODE_EXPIRE_TIME_MS,
+      useValue: 300000,
+    },
+    // DEPRECATED: legacy OAuth state TTL. Remove with GET /auth/twitch after old clients are upgraded.
+    {
+      provide: STATE_VALUE_EXPIRE_TIME_MS,
+      useValue: 300000,
+    },
   ],
-  controllers: [AuthController, TwitchAuthController],
+  // AuthCodeController is deprecated. Remove it with the authorization-code login after old clients are upgraded.
+  controllers: [AuthController, TwitchAuthController, AuthCodeController],
   exports: [AuthService, JWT_COOKIE_NAME],
 })
 export class AuthModule {}
